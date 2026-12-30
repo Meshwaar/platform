@@ -1,0 +1,1 @@
+Extract Meshwaar-Source-v10.zip into a new directory, then extract Meshwaar-Update-v10-to-v12.zip over it and replace matching files. Verified byte-for-byte against the V12 source tree. See docs/RELEASE-V11.md and docs/RELEASE-V12.md. Node 24. Run npm ci, npm run build, npm test, npm start. Local data is separate.
