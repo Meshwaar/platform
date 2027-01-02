@@ -1,14 +1,15 @@
+import {dispatchPlan,learnFare} from './decisions32.js'
 import {pricing,tomorrow,backtest} from './intel15.js'
 import {areaKey} from './route.js'
 import {hours,merchantList,reviewQueue,urgent,ticketRank,gapSummary,exportDay,matchOrder,stockAlerts,bestQuotes,cartCheck} from './desk.js'
 import {coords,km,wireLocation,forecast,groups} from './pilot.js'
-import {bindPins,pinLinks} from './pins.js?v=19'
+import {bindPins,pinLinks} from './pins.js?v=30'
 import {sameArea} from './route.js'
 import {range,recordDay,breakdown,fee as fee8} from './audit.js'
 import {english,translate,initLanguage} from './language.js'
 initLanguage()
 import {places,services,vehicles,states,roles} from './config.js?v=17'
-import {finance} from './finance.js?v=8'
+import {finance} from './finance.js?v=32'
 const $=id=>document.getElementById(id), E=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
 const path=location.pathname,params=new URLSearchParams(location.search),kind=+params.get('kind')||0
 const cards=['اركب لوحدك أو مع العيلة','طرد واحد أو أكتر','من كرتونة لنقلة','اختار من المحلات']
@@ -73,7 +74,7 @@ function field(n,label,ph='',type='text',extra='',value=''){return '<label>'+lab
 function num(n,l,v=1,max=50000,min=1){return field(n,l,'','number','required min='+min+' max='+max,v)}
 function select(n,l,opts){return '<label>'+l+'<select required name="'+n+'">'+opts.map(o=>'<option value="'+E(Array.isArray(o)?o[0]:o)+'">'+E(Array.isArray(o)?o[1]:o)+'</option>').join('')+'</select></label>'}
 const date=(n,l,required=false)=>field(n,l,'','datetime-local',required?'required':'')
-const form=(op,body,label,id='',cl='primary')=>'<form class="stack" data-op="'+op+'" data-id="'+E(id)+'">'+body+'<div role="alert" class=error hidden></div><button type="submit" class="'+cl+'">'+label+'</button></form>'
+const form=(op,body,label,id='',cl='primary')=>'<form autocomplete=off class="stack" data-op="'+op+'" data-id="'+E(id)+'">'+body+'<div role="alert" class=error hidden></div><button type="submit" class="'+cl+'">'+label+'</button></form>'
 const tag=(s,c='')=>'<span class="tag '+c+'">'+E(s)+'</span>'
 const empty=(s,l='')=>'<article><p>'+s+'</p>'+l+'</article>'
 let opts=''
@@ -305,7 +306,7 @@ function landing(){
  const cards=journeys.map((j,i)=>'<a data-journey="'+j[0]+'" href="'+landingHref(j)+'" class="'+(i<4?'rideTile':'roleTile')+'">'+journeyArt(j)+'<span class=tileText><strong>'+label(j)+'</strong><small>'+sub(j)+'</small></span><span class=goArrow>'+icon('arrow',18)+'</span></a>')
  return '<div class=first>'+(u&&!u.preview?'<div class=welcomeBar><b>'+E(u.name)+'</b>'+tag(shortRole(role))+link(home(),T('لوحة التحكم','Dashboard'),'btn small push')+link('/account',T('افتح حسابي','My account'),'btn small primary')+'</div>':'')+'<div class=scenic><img alt="" src="/welcome.webp" fetchpriority="high"><div class=heroWords><div class=location>'+icon('pin',17)+T('أشمون، المنوفية','Ashmoun, Menoufia')+'</div><h1>'+T('محتاج إيه <span>النهارده؟</span>','What do you <span>need today?</span>')+'</h1><p>'+T('اختار خدمة أو نوع حسابك عشان تبدأ.','Choose a service or your account type to begin.')+'</p>'+act('film','<span>'+icon('play',17)+'</span>'+T('شوف مشوار في ٢٨ ثانية','Watch the 28-second tour'),'','watch')+'</div></div>'+
  '<div class="tileGrid rides">'+cards.slice(0,4).join('')+'</div>'+
- '<div class="bar roleBar"><h2>'+T('ادخل بحسابك','Continue by role')+'</h2>'+link('/guide',T('محتاج مساعدة؟','Need help?'),'link')+'</div><div class="tileGrid roles">'+cards.slice(4,7).join('')+'</div>'+
+ '<div class="bar roleBar"><h2>'+T('ادخل بحسابك','Continue by role')+'</h2>'+link('/guide',T('محتاج مساعدة؟','Need help?'),'link')+'</div><div class="tileGrid roles">'+cards.slice(4,7).join('')+'</div>'+(!u?'<div class=owner25>'+link(location.protocol==='https:'&&!d.googleOwner?'https://meshwaar-ashmoun.subtlemoss32.chatgpt.site/admin':'/admin',T('دخول الإدارة','Admin sign-in'),'btn primary')+'</div>':'')+
  '</div>'
 }
 const emailField=(name='email')=>field(name,T('البريد الإلكتروني','Email address'),'name@example.com','email','required maxlength=254 dir=ltr autocomplete=username inputmode=email autocapitalize=none spellcheck=false')
@@ -336,7 +337,7 @@ function auth(){
  const fields=setup?(!verifiedOwner?emailField():'')+pass('password','كلمة المرور',true)+pass('confirm','تأكيد كلمة المرور',true)+(d.keyRequired?field('key','رمز التهيئة الخاص بالخادم','','password','required'):''):('<input type=hidden name=accountType value="'+(target||(signup?'customer':''))+'">'+(signup?nameField+emailField()+joinFields():'') )
  const intro=signup?T('فريق مشوار هيراجع طلبك وتسلّمك بيانات الدخول بشكل خاص.','Our team reviews requests and shares credentials privately.'):manager?T('الدخول مخصص للمالك.','Owner access only.'):T('استخدم بيانات الحساب اللي استلمتها من مشوار.','Use your Meshwaar account.')
  const switchMode=setup||manager||page==='desk'?'':signup?link('/login'+qChoice(j),T('عندي حساب','Sign in'),'link'):link('/signup'+qChoice(j),T('أول مرة؟ قدّم طلب انضمام','New here? Request access'),'link')
- return '<div class=authFrame><div class=authBody><div class=selectedPath>'+(j?journeyArt(j):icon('customer'))+'<b>'+name+'</b>'+link('/',T('تغيير','Change'),'link push')+'</div><h1>'+heading+'</h1><p>'+intro+'</p>'+(mode==='login'?'<div id=signin24></div>':form(mode,fields+remember,signup?T('إرسال الطلب','Send request'):setup?T('حفظ','Save'):T('دخول','Sign in')))+(verifiedOwner&&manager&&!setup?'<details><summary>'+T('نسيت كلمة السر؟','Forgot password?')+'</summary><p>'+T('تم التحقق من هوية المالك. التغيير هينهي الجلسات القديمة.','Verified owner. Reset signs out previous sessions.')+'</p>'+form('recover',pass('password','كلمة السر الجديدة',true)+pass('confirm','تأكيد كلمة السر',true),T('تعيين كلمة السر','Reset password'))+'</details>':'')+'<div class=authLinks>'+switchMode+'</div></div><div class=authScene><img src="/welcome.webp" alt=""><div><h2>'+T('من قريتك لأشمون وراجع.','From your village to Ashmoun and back.')+'</h2></div></div></div>'
+ return '<div class=authFrame><div class=authBody><div class=selectedPath>'+(j?journeyArt(j):icon('customer'))+'<b>'+name+'</b>'+link('/',T('تغيير','Change'),'link push')+'</div><h1>'+heading+'</h1><p>'+intro+'</p>'+(mode==='login'?'<div id=signin24></div>':form(mode,fields+remember,signup?T('إرسال الطلب','Send request'):setup?T('حفظ','Save'):T('دخول','Sign in')))+'<div class=authLinks>'+switchMode+'</div></div><div class=authScene><img src="/welcome.webp" alt=""><div><h2>'+T('من قريتك لأشمون وراجع.','From your village to Ashmoun and back.')+'</h2></div></div></div>'
 }
 function chooseRole(j){
  return '<section class=rolePick>'+journeyArt(j)+'<h1>'+label(j)+'</h1><p>'+T('هتدخل بصفتك إيه؟','Choose your role')+'</p><div class="tileGrid roles">'+journeys.slice(4,7).map((r,i)=>link('/login'+qChoice(i?r:j),journeyArt(r)+'<strong>'+label(r)+'</strong>'+icon('arrow'),'roleTile')).join('')+'</div><br>'+link('/',T('تغيير الخدمة','Change service'),'link')+'</section>'
@@ -359,7 +360,7 @@ function sandbox(){
  return '<section class=fastDemo><h2>'+T('تجربة سريعة','Quick preview')+'</h2><p>'+T('اختار دور لفتح نسخة منفصلة عن طلبات التشغيل لمدة ٣٠ دقيقة.','Choose a role for a separate 30-minute demo.')+'</p><div class=bar5>'+journeys.slice(4,7).map(j=>act('quickDemo',icon(j[1],20)+label(j),j[1],'small primary')).join('')+'</div></section><details><summary>'+T('الدخول اليدوي للتجربة','Manual demo sign-in')+'</summary><div class=columns><section><h2>معاينة واجهات الفريق</h2><p>اختار دور واحد. الطلبات التجريبية منفصلة عن بيانات التشغيل، وجلسة التجربة مدتها ٣٠ دقيقة.</p>'+form('sandbox',select('role','الدور',[['customer','العميل'],['captain','الكابتن'],['merchant','التاجر']])+field('login','اسم المستخدم','','text','required autocomplete=off','admin')+field('password','رمز التجربة','0000','password','required autocomplete=off maxlength=4')+'<small>الرمز 0000 يعمل هنا فقط بعد دخول المدير.</small>','بدء التجربة')+'</section><aside><section class=deep><h2>مصطفى فتح الله</h2><p>جرّب تسجيل وردية ككابتن، ثم ارجع للإدارة واختار العميل لطلب نفس الخط.</p><p>اختار التاجر لمراجعة السلة وتأكيد التجهيز.</p></section></aside></div></details>'
 }
 function files(){return '<div class=cards>'+[['guide',T('الدليل المحدّث','Updated guide'),'WEB'],['Meshwaar-Guide.pdf','دليل الإصدار السابق','PDF'],['ad.mp4','فيديو الإعلان','MP4'],['qr.png','رمز الموقع الخاص','PNG'],['icon512.png','الشعار','PNG'],['scene.webp','صورة الحملة','WEBP'],['ar.vtt','نص الإعلان الموقّت','VTT']].map(([f,l,t])=>'<section class=row><span><b>'+l+'</b><br><small>'+t+'</small></span><a class="btn dark" '+(f==='guide'?'':'download')+' href="/'+f+'">'+(f==='guide'?T('فتح','Open'):T('تنزيل','Download'))+'</a></section>').join('')+'</div>'}
-function account(){return (!u.renew&&!u.email&&!u.preview?'<section class="mailLink"><h2>'+T('اربط بريدك بالحساب','Add an email to your account')+'</h2><p>'+T('بعد الحفظ، هتقدر تدخل بالإيميل أو باسم المستخدم القديم.','Keep your existing username and sign in with either identifier.')+'</p>'+form('attachmail',emailField()+pass('old','الكلمة الحالية'),T('حفظ البريد','Save email'))+'</section>':'')+(verifiedOwner&&role==='admin'?'<details id=ownerKey open style="margin-bottom:18px"><summary>تعيين كلمة مرور المالك</summary><p>تقدر تختار كلمة جديدة باستخدام هوية المالك المتصلة. هتنتهي الجلسات التانية.</p>'+form('recover',pass('password','الكلمة الجديدة',true)+pass('confirm','تأكيد كلمة المرور',true),'حفظ كلمة مرور جديدة')+'</details>':'')+ '<div class=columns><section id=security><h2>تغيير كلمة المرور</h2>'+(u.renew?'<p class=tip>لازم تغيّر كلمة المرور المؤقتة قبل متابعة الاستخدام.</p>':'')+form('password',pass('old','الكلمة الحالية')+pass('password','الكلمة الجديدة',true)+pass('confirm','تأكيد كلمة المرور',true),'تغيير وإنهاء الجلسات الأخرى')+'</section><section class=deep><h2>'+E(u.name)+'</h2><p>'+roles[role]+' · '+'<bdi>'+E(u.email||u.login)+'</bdi></p>'+act('logout','تسجيل الخروج')+'</section></div>'}
+function account(){return (!u.renew&&!u.email&&!u.preview?'<section class="mailLink"><h2>'+T('اربط بريدك بالحساب','Add an email to your account')+'</h2><p>'+T('بعد الحفظ، هتقدر تدخل بالإيميل أو باسم المستخدم القديم.','Keep your existing username and sign in with either identifier.')+'</p>'+form('attachmail',emailField()+pass('old','الكلمة الحالية'),T('حفظ البريد','Save email'))+'</section>':'')+(verifiedOwner&&role==='admin'?'<details id=ownerKey open style="margin-bottom:18px"><summary>تعيين كلمة مرور المالك</summary><p>تقدر تختار كلمة جديدة باستخدام هوية المالك المتصلة. هتنتهي الجلسات التانية.</p>'+form('recover',pass('password','الكلمة الجديدة',true)+pass('confirm','تأكيد كلمة المرور',true),'حفظ كلمة مرور جديدة')+'</details>':'')+ '<div class=columns>'+(role==='admin'&&!verifiedOwner?'<section id=security><h2>تغيير كلمة المرور</h2>'+form('password',pass('old','الكلمة الحالية')+pass('password','الكلمة الجديدة',true)+pass('confirm','تأكيد كلمة المرور',true),'حفظ')+'</section>':role!=='admin'?'<p class=tip>'+T('لو محتاج كلمة مرور جديدة، تواصل مع الإدارة.','Contact the administrator for a new password.')+'</p>':'')+'<section class=deep><h2>'+E(u.name)+'</h2><p>'+roles[role]+' · '+'<bdi>'+E(u.email||u.login)+'</bdi></p>'+act('logout','تسجيل الخروج')+'</section></div>'}
 function addresses(){return '<div class=columns><section>'+opts+form('address',field('title','اسم المكان','البيت أو الشغل','text','required maxlength=32')+area('area','المنطقة','اكتب أي قرية أو مدينة')+field('detail','العنوان بالتفصيل','الشارع، رقم المبنى، أقرب علامة','text','required maxlength=160'),'احفظ العنوان')+'</section><section><h2>الأماكن المحفوظة</h2>'+(d.addresses.map(x=>'<article data-place11><b>'+E(x.title)+'</b><p>'+E(x.area)+' · '+E(x.detail)+'</p>'+link('/book?kind=0&pickup='+x.id,T('اركب من هنا','Ride from here'),'btn small')+act('forget','حذف',x.id,'small danger')+'</article>').join('')||empty('احفظ عنوان عشان تختاره بسرعة في الطلب الجاي.'))+'</section></div>'}
 function endpoint(n,detail,l,ph){return '<div>'+area(n,l,ph)+field(detail,'العنوان بالتفصيل','الشارع، المبنى، علامة مميزة','text','required maxlength=160')+(d.addresses.length?'<select aria-label="عنوان محفوظ" data-save="'+n+'"><option value="">استخدم عنوان محفوظ</option>'+d.addresses.map((a,i)=>'<option value="'+i+'">'+E(a.title)+'</option>').join('')+'</select>':'')+'</div>'}
 function removable(html){return '<article class="stack extra">'+html+act('remove','إزالة','','small danger')+'</article>'}
@@ -422,7 +423,7 @@ function quoteOptions(j,cust){
  '<div class="stack quotes">'+j.offers.map(o=>'<article data-fare="'+o.fare+'" data-eta="'+o.eta+'" data-stars="'+(o.stars||0)+'"><div class=row><bdi>'+E(o.name)+'</bdi><b class=push>'+moneyText(o.fare)+'</b></div><small>'+summary(o)+'</small><p>'+E(o.vehicle)+' · '+o.eta+' دقيقة '+(o.returning_trip?' · راجع على الخط':'')+'</p><small>صالح حتى '+fmt(o.expires)+'</small><br>'+(cust?act('choose','احجز بإجمالي '+(j.goods+o.fare)+' ج',j.id,'primary',o.id):'')+'</article>').join('')+'</div>'
 }
 function receipt(j){
- popup('<div id=receipt><h2>'+T('مشوار · ملخص طلب مكتمل','Meshwaar · Completed order')+'</h2><bdi>#'+j.id.slice(0,8)+'</bdi><p>'+fmt(j.scheduled)+'</p><h3>'+E(j.src)+' ← '+E(j.dest)+'</h3>'+j.items.map(x=>'<p>'+E(x.name)+' × '+x.qty+(x.price?' · '+moneyText(x.price*x.qty):'')+'</p>').join('')+(j.discount?'<p>'+T('خصم الكوبون','Coupon discount')+' − '+moneyText(j.discount)+'</p>':'')+'<hr><p>'+T('المشتريات','Goods')+' · '+moneyText(j.goods)+'</p><p>'+T('أجرة النقل','Fare')+' · '+moneyText(j.fare)+'</p><h2>'+T('الإجمالي','Total')+'　'+moneyText(j.goods+j.fare)+'</h2><small>'+(j.payment==='cash'?T('كاش','Cash'):j.payment==='credit'?T('رصيد مشوار','Meshwaar credit'):'InstaPay')+' · '+T('ملخص الطلب لا يثبت السداد. راجع المدفوعات.','Order summary only. See Payments for receipts.')+'</small></div>'+act('printReceipt',T('طباعة أو حفظ PDF','Print or save PDF'),'','primary'))
+ popup('<div id=receipt><h2>'+T('مشوار · ملخص طلب مكتمل','Meshwaar · Completed order')+'</h2><bdi>#'+j.id.slice(0,8)+'</bdi><p>'+fmt(j.scheduled)+'</p><h3>'+E(j.src)+' ← '+E(j.dest)+'</h3>'+j.items.map(x=>'<p>'+E(x.name)+' × '+x.qty+(x.price?' · '+moneyText(x.price*x.qty):'')+'</p>').join('')+(j.discount?'<p>'+T('خصم الكوبون','Coupon discount')+' − '+moneyText(j.discount)+'</p>':'')+'<hr><p>'+T('المشتريات','Goods')+' · '+moneyText(j.goods)+'</p><p>'+T('أجرة النقل','Fare')+' · '+moneyText(j.fare)+'</p><h2>'+T('الإجمالي','Total')+'　'+moneyText(j.goods+j.fare)+'</h2><small>'+(j.payment==='cash'?T('كاش','Cash'):j.payment==='credit'?T('رصيد مشوار','Meshwaar credit'):j.payment==='vodafone'?T('فودافون كاش','Vodafone Cash'):'InstaPay')+' · '+T('ملخص الطلب لا يثبت السداد. راجع المدفوعات.','Order summary only. See Payments for receipts.')+'</small></div>'+act('printReceipt',T('طباعة أو حفظ PDF','Print or save PDF'),'','primary'))
 }
 
 function content(){
@@ -437,8 +438,8 @@ function book(){
  if(!services[kind])return empty('اختار نوع الخدمة',link('/book','حجز'))
  if(kind===3&&!d.products.length)return serviceCards()+'<section class=application><i class=badgeIcon>'+icon('merchant')+'</i><h2>'+T('المحلات لسه ما ضافتش منتجات','No shop items available yet')+'</h2><p>'+T('تقدر تطلب توصيل طرد أو ترجع بعد ما التاجر يضيف منتجاته.','Book a parcel delivery or check again once merchants list their products.')+'</p>'+link('/book?kind=1',T('توصيل طرد','Send a parcel'),'btn primary')+'</section>'
  const clients=role==='admin'?d.users.filter(x=>x.role==='customer'&&x.active&&!x.renew&&!x.application):[]
- if(role==='admin'&&!clients.length)return empty(T('لازم يكون عندك عميل نشط غيّر كلمة المرور المؤقتة عشان تضيف له طلب.','An active customer must first change their temporary password.'),link('/users',T('إدارة العملاء','Manage customers')))
- const body=opts+(role==='admin'?select('forUser',T('طلب بالنيابة عن العميل','Order for customer'),[['',T('اختر العميل','Select customer')],...clients.map(x=>[x.id,x.name+' · '+(x.email||x.login)])]):'')+(kind===3?content()+'<hr><h3 id=dropoff>'+T('تفاصيل التوصيل','Delivery details')+'</h3>':'')+'<div class=route>'+endpoint('src','from','من','قرية أو مدينة')+act('swap','⇆','','ghost')+endpoint('dest','to','إلى','وجهتك')+'</div><div id=stops></div>'+act('addStop','+ إضافة محطة في الطريق')+'<hr><h3>المركبات المناسبة</h3><small>اختار واحدة أو أكتر. هتحجز مركبة واحدة من العروض.</small><div class=row>'+vehicles[kind].map((v,i)=>'<label class=choice><input type=checkbox name=vehicle value="'+v+'" '+(i===0?'checked':'')+'>'+vehicleLabel(v)+'</label>').join('')+'</div>'+(kind===3?'':content())+'<hr><h3>ميعاد '+(kind?'التوصيل':'المشوار')+'</h3>'+schedule()+returnBlock()+'<h3>'+T('الأجرة والدفع','Fare and payment')+'</h3>'+(kind===0?select('pricing',T('طريقة الحساب','Fare basis'),[['person',T('لكل راكب','Per rider')],['vehicle',T('للعربية كلها','Whole vehicle')]]):'')+num('fare',T('السعر بالجنيه حسب الاختيار','Price in EGP for selected basis'),50)+select('payment',T('دفع الطلب بعد التنفيذ','Pay after completion'),[['cash',T('كاش للكابتن','Cash to driver')],['instapay','InstaPay'],...(role==='customer'&&!u.preview?[['credit',T('رصيد مشوار · ','Meshwaar credit · ')+moneyText(d.credit/100)]]:[])])+field('note','ملاحظات للكابتن بعد الحجز','اختياري','text','maxlength=200')+'<div class=tip id=total></div>'
+ if(role==='admin'&&!clients.length)return empty(T('لازم يكون عندك عميل نشط فعّلت حسابه عشان تضيف له طلب.','An active customer must first change their new password.'),link('/users',T('إدارة العملاء','Manage customers')))
+ const body=opts+(role==='admin'?select('forUser',T('طلب بالنيابة عن العميل','Order for customer'),[['',T('اختر العميل','Select customer')],...clients.map(x=>[x.id,x.name+' · '+(x.email||x.login)])]):'')+(kind===3?content()+'<hr><h3 id=dropoff>'+T('تفاصيل التوصيل','Delivery details')+'</h3>':'')+'<div class=route>'+endpoint('src','from','من','قرية أو مدينة')+act('swap','⇆','','ghost')+endpoint('dest','to','إلى','وجهتك')+'</div><div id=stops></div>'+act('addStop','+ إضافة محطة في الطريق')+'<hr><h3>المركبات المناسبة</h3><small>اختار واحدة أو أكتر. هتحجز مركبة واحدة من العروض.</small><div class=row>'+vehicles[kind].map((v,i)=>'<label class=choice><input type=checkbox name=vehicle value="'+v+'" '+(i===0?'checked':'')+'>'+vehicleLabel(v)+'</label>').join('')+'</div>'+(kind===3?'':content())+'<hr><h3>ميعاد '+(kind?'التوصيل':'المشوار')+'</h3>'+schedule()+returnBlock()+'<h3>'+T('الأجرة والدفع','Fare and payment')+'</h3>'+(kind===0?select('pricing',T('طريقة الحساب','Fare basis'),[['person',T('لكل راكب','Per rider')],['vehicle',T('للعربية كلها','Whole vehicle')]]):'')+num('fare',T('السعر بالجنيه حسب الاختيار','Price in EGP for selected basis'),50)+select('payment',T('دفع الطلب بعد التنفيذ','Pay after completion'),[['cash',T('كاش للكابتن','Cash to driver')],['instapay','InstaPay'],...(d.vodafoneEnabled?[['vodafone',T('فودافون كاش','Vodafone Cash')]]:[]),...(role==='customer'&&!u.preview?[['credit',T('رصيد مشوار · ','Meshwaar credit · ')+moneyText(d.credit/100)]]:[])])+(role==='customer'&&u.email&&!u.preview?'<div class=row>'+act('savePay27',T('حفظ طريقة الدفع','Save method'))+act('loadPay27',T('استدعاء المحفوظة','Load saved method'))+act('clearPay27',T('مسح المحفوظة','Forget method'))+'</div><small>'+T('نحفظ نوع الدفع فقط لحسابك عند الطلب. لا نحفظ رقمًا سريًا أو تفويض خصم.','Only the chosen method is saved on request. No PIN or debit authorization.')+'</small>':'')+field('note','ملاحظات للكابتن بعد الحجز','اختياري','text','maxlength=200')+'<div class=tip id=total></div>'
  return serviceCards()+'<br><div class=columns><section class=stack><h2>'+['احجز مشوار','وصّل طرودك','انقل حمولتك','اطلب من المحل'][kind]+'</h2>'+form('new',body+(kind===3?field('coupon',T('كوبون اختياري','Optional coupon'),'','text','maxlength=18'):'')+(role==='customer'&&!u.preview?'<label class=choice><input type=checkbox name=secure checked>'+T('تأكيد الاستلام والتسليم برمزين. لازم تكون متاح وقت الاستلام والتسليم.','Require codes at pickup and delivery. Be available at both steps.')+'</label>':''),T('راجع الطلب','Review order'))+'</section><aside class=stack><section class=deep id=summary></section><section><h3>مواعيد الكباتن</h3><div id=matching></div></section><small>خلي العنوان التفصيلي في خانته. اسم المنطقة بيظهر للكباتن المطابقين، والتفاصيل للكابتن المقبول أثناء التنفيذ. راجع نقطة اللقاء مع الكابتن.</small></aside></div>'
 }
 function readOrder(f,preview=false){
@@ -463,7 +464,7 @@ function summary(){
  if(kind===3)basket(b,goods)
  let route=[b.src||'البداية',...b.stops.map(s=>s.area||'محطة'),b.dest||'الوصول'].map(E).join('　←　')
  $('total').textContent=T('إجمالي الطلب ','Order total ')+(b.pricing==='person'?b.unitFare+' × '+b.seats+' = ':'')+total+' ج'+(n>1?' · لكل المواعيد '+total*n+' ج':'')
- $('summary').innerHTML='<h2>ملخص طلبك</h2><p>'+route+'</p><p>'+b.vehicles.map(E).join(' أو ')+'</p><hr>'+(kind===3?'<p>المنتجات　'+goods+' ج</p>':'')+'<p>الأجرة　'+b.fare+' ج　×　'+n+'</p><strong>'+total*n+' ج</strong><p>السعر النهائي حسب العرض اللي تختاره.</p>'
+ $('summary').innerHTML='<h2>ملخص طلبك</h2><p>'+route+'</p><p>'+b.vehicles.map(E).join(' أو ')+'</p><hr>'+(kind===3?'<p>المنتجات　'+goods+' ج</p>':'')+'<p>'+T('الأجرة','Fare')+' <bdi dir=ltr>'+fare27(b)+'</bdi></p>'+(n>1?'<p>'+T('عدد الطلبات','Orders')+' · <bdi dir=ltr>'+total+' × '+n+'</bdi></p>':'')+'<strong>'+T('الإجمالي','Total')+' · '+moneyText(total*n)+'</strong><p>السعر النهائي حسب العرض اللي تختاره.</p>'
  $('summary').insertAdjacentHTML('beforeend',estimate(b))
  const start=coords(b.from),end=coords(b.to)
  if(start&&end)$('summary').insertAdjacentHTML('beforeend','<p>'+km(start,end).toFixed(2)+T(' كم بخط مستقيم بين الطرفين',' km straight-line')+' · <a target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/dir/?api=1&origin='+start.join(',')+'&destination='+end.join(',')+'">'+T('عرض الطريق ووقت القيادة','Route and driving time')+' ↗</a></p>')
@@ -491,7 +492,7 @@ function trip(j){
  if(cust&&j.state===5&&!u.preview)h+=link('/payments#bill-'+j.id,T('سداد ومراجعة الدفعات','Payments and receipts'),'btn small')
  if(!u.preview&&cust&&[2,3,4].includes(j.state))h+='<div class=row>'+act('showPhoto',T('صورة السائق','Driver photo'),j.driver,'small','avatar')+act('showPhoto',T('المركبة','Vehicle'),j.driver,'small','car')+'</div>'
  if(!u.preview&&[1,2].includes(j.kind)&&(cust||role==='admin'||capt&&j.addresses))h+='<details><summary>'+T('صورة الشحنة','Shipment photo')+'</summary><div class=row>'+act('showPhoto',T('عرض','View'),j.id,'small','cargo')+(cust&&j.state===1?camera9(j.id,'cargo'):cust?act('removePhoto',T('حذف الصورة','Remove photo'),j.id,'small danger','cargo'):'')+'</div></details>'
- h+='<p class=tip>'+(j.seats?j.seats+T(' ركاب · إجمالي المجموعة ',' riders · group total ')+moneyText(j.fare)+' · ':'')+(j.payment==='cash'?T('كاش للكابتن','Cash to driver'):j.payment==='credit'?T('رصيد مشوار','Meshwaar credit'):'InstaPay')+'</p>'
+ h+='<p class=tip>'+(j.seats?j.seats+T(' ركاب · إجمالي المجموعة ',' riders · group total ')+moneyText(j.fare)+' · ':'')+(j.payment==='cash'?T('كاش للكابتن','Cash to driver'):j.payment==='credit'?T('رصيد مشوار','Meshwaar credit'):j.payment==='vodafone'?T('فودافون كاش','Vodafone Cash'):'InstaPay')+'</p>'
  if(capt&&j.state===5&&j.payment==='cash'&&!u.preview)h+=j.received?tag(T('تم التحصيل','Collected')):form('cashReceived','',T('استلمت كاش ','Received cash ')+moneyText(j.goods+j.fare),j.id)
  if(j.kind===3&&(role==='merchant'||role==='admin'))h+='<p class=tip>'+T('صافي المحل بعد العمولة ','Merchant net after fee ')+moneyText(j.goods-fee8(j.goods,j.shopRate||0)/100)+' · '+(j.shopRate||0)+'%</p>'
  if(j.addresses)h+=pinLinks(j.addresses,T)
@@ -531,7 +532,7 @@ function admin(){
 }
 function users(){
  const pending=d.users.filter(x=>x.application==='pending')
- return access16()+(pending.length?'<section class="mailLink"><h2>'+T('طلبات الانضمام','Join requests')+' · '+pending.length+'</h2><p>'+T('راجع بيانات المتقدم قبل تفعيل حسابه. البريد مُدخل يدويًا.','Check the application before approving. The email is self-reported.')+'</p>'+pending.map(x=>'<article class=row><span><b>'+E(x.name)+'</b> · '+shortRole(x.role)+'<br><bdi>'+E(x.email)+'</bdi></span><div class="row push">'+act('review',T('موافقة','Approve'),x.id,'primary',1)+act('review',T('رفض','Decline'),x.id,'danger',0)+'</div></article>').join('')+'</section>':'')+ '<div class=columns><section><h2>فريق مشوار</h2><input id=directorySearch type=search placeholder="ابحث بالاسم أو الإيميل أو الدور">'+d.users.filter(x=>x.application!=='pending').sort((a,b)=>Number(d.pins.includes(b.id))-Number(d.pins.includes(a.id))).map(x=>'<article data-u11="'+E(x.id)+'" class="person '+(d.pins.includes(x.id)?'pinned8':'')+'">'+(x.role==='admin'?link(verifiedOwner?'/account#ownerKey':'/account#security',T('كلمة مروري','My password'),'link'):act('pinUser',d.pins.includes(x.id)?T('إلغاء التثبيت','Unpin'):T('تثبيت','Pin'),x.id,'small',d.pins.includes(x.id)?0:1))+person(x)+'<div class=row><span><b>'+E(x.name)+'</b> · '+roles[x.role]+'<br><bdi>'+E(x.email||x.login)+'</bdi></span>'+tag(x.application==='declined'?T('مرفوض','Declined'):!x.active?'موقوف':x.renew?'كلمة مؤقتة':'نشط')+'</div>'+(x.role==='admin'||x.application?'':'<div class=row>'+act('editPass',T('تعيين كلمة المرور','Set password'),x.id,'small primary')+act('reset',T('توليد كلمة مؤقتة','Generate temporary password'),x.id)+act('toggle',x.active?'إيقاف':'تفعيل',x.id,'small ghost',x.active)+'</div>')+'</article>').join('')+'</section><section><h2>إضافة حساب</h2><p>اكتب كلمة مرور، أو سيب الخانتين فاضيين عشان تتولد كلمة مؤقتة تظهر مرة واحدة.</p>'+form('invite',select('role','نوع الحساب',[['customer','عميل'],['captain','كابتن'],['merchant','تاجر'],['assistant','مساعد الإدارة']])+nameField+emailField()+password8(false),'إنشاء الحساب')+'</section></div>'}
+ return access16()+(pending.length?'<section class="mailLink"><h2>'+T('طلبات الانضمام','Join requests')+' · '+pending.length+'</h2><p>'+T('راجع بيانات المتقدم قبل تفعيل حسابه. البريد مُدخل يدويًا.','Check the application before approving. The email is self-reported.')+'</p>'+pending.map(x=>'<article class=row><span><b>'+E(x.name)+'</b> · '+shortRole(x.role)+'<br><bdi>'+E(x.email)+'</bdi></span><div class="row push">'+act('review',T('موافقة','Approve'),x.id,'primary',1)+act('review',T('رفض','Decline'),x.id,'danger',0)+'</div></article>').join('')+'</section>':'')+ '<div class=columns><section><h2>فريق مشوار</h2><input id=directorySearch type=search placeholder="ابحث بالاسم أو الإيميل أو الدور">'+d.users.filter(x=>x.application!=='pending').sort((a,b)=>Number(d.pins.includes(b.id))-Number(d.pins.includes(a.id))).map(x=>'<article data-u11="'+E(x.id)+'" class="person '+(d.pins.includes(x.id)?'pinned8':'')+'">'+(x.role==='admin'?link(verifiedOwner?'/account#ownerKey':'/account#security',T('كلمة مروري','My password'),'link'):act('pinUser',d.pins.includes(x.id)?T('إلغاء التثبيت','Unpin'):T('تثبيت','Pin'),x.id,'small',d.pins.includes(x.id)?0:1))+person(x)+'<div class=row><span><b>'+E(x.name)+'</b> · '+roles[x.role]+'<br><bdi>'+E(x.email||x.login)+'</bdi></span>'+tag(x.application==='declined'?T('مرفوض','Declined'):!x.active?'موقوف':x.renew?'يحتاج تعيين كلمة':'نشط')+'</div>'+(x.role==='admin'||x.application?'':'<div class=row>'+act('editPass',T('تعيين كلمة المرور','Set password'),x.id,'small primary')+act('reset',T('توليد كلمة جديدة','Generate new password'),x.id)+act('toggle',x.active?'إيقاف':'تفعيل',x.id,'small ghost',x.active)+'</div>')+'</article>').join('')+'</section><section><h2>إضافة حساب</h2><p>اكتب كلمة مرور، أو سيب الخانتين فاضيين عشان تتولد كلمة جديدة تظهر مرة واحدة.</p>'+form('invite',select('role','نوع الحساب',[['customer','عميل'],['captain','كابتن'],['merchant','تاجر'],['assistant','مساعد الإدارة']])+nameField+emailField()+password8(false),'إنشاء الحساب')+'</section></div>'}
 function support(){return '<div class=columns><section><h2>الرسائل</h2>'+(d.tickets.slice().sort((a,b)=>ticketRank(a)-ticketRank(b)||Number(b.plus)-Number(a.plus)).map(t=>'<article data-ticket11="'+E(t.id)+'">'+(t.plus?tag('Plus'):'')+(urgent(t)?tag(T("عاجل","Urgent"),"warn"):"")+'<small>'+E(t.name)+' · '+fmt(t.created)+'</small><p data-original>'+E(t.body)+'</p>'+(t.trip?link('/orders#trip-'+t.trip,T('فتح الطلب','Open order')+' #'+t.trip.slice(0,6),'btn small'):'')+(t.answer?'<b>رد الإدارة • '+E(t.answer)+'</b>':role==='admin'?form('answer',field('answer','رد الإدارة','','text','required minlength=2 maxlength=500'),'إرسال الرد',t.id):tag('بانتظار الرد'))+'</article>').join('')||empty('لسه مفيش رسائل.'))+'</section><section><h2>تواصل مع الإدارة</h2>'+form('ticket',select('topic','القسم',['مشكلة طلب','دخول الحساب','الحسابات المالية','المتجر','اقتراح'])+select('priority','الأولوية',['عادي','عاجل'])+'<label>وصف المشكلة<textarea name=body rows=4 required minlength=3 maxlength=455 placeholder="اشرح المشكلة بدون بيانات حساسة"></textarea></label>','تسجيل رسالة')+'</section></div>'}
 function guide(){return '<div class=cards>'+[
  ['البداية',T('اختار الخدمة أو الدور، واكتب إيميلك وكلمة المرور. لو عندك اسم مستخدم قديم اكتبه مكان البريد، واربط بريدك من حسابي. طلبات السائق والتاجر بتظهر للمدير في الحسابات.','Select a service or role and sign in by email. For a legacy username, enter it instead of email and link your email under Account. Drivers and merchants require admin review.')],
@@ -577,15 +578,20 @@ async function render(){
  viewerScope=sess.scope||'preview';verifiedOwner=!!sess.isOwner;setup=sess.setup;u=sess.user;role=u?.role;d=sess;header()
  if(u?.renew&&page!=='account')return location.replace('/account')
  if(u?.application&&page!=='account'&&page!=='guide')return $('app').innerHTML=waitForTeam()
+ if(page==='signup'&&location.hash.startsWith('#edit=')){
+  if(u)return $('app').innerHTML='<section class=application>'+T('افتح رابط التعديل في نافذة خاصة بدون تسجيل دخول.','Open the edit link in a private signed-out window.')+'</section>'
+  return edit27()
+ }
  if(!page){sessionStorage.removeItem('after');return $('app').innerHTML=landing()}
  if(page==='deliverables'&&role==='admin'&&!u.renew)return $('app').innerHTML=bar(title[page])+files()
  if(page==='guide'||page==='brand')return $('app').innerHTML=bar(title[page])+(page==='guide'&&u&&!u.renew&&!u.application?'<section class=panel11><h2>'+T('دليل حسابك','Your quick guide')+'</h2>'+helpTopics().map(x=>'<details><summary>'+T(x[1],x[2])+'</summary><p>'+T(x[3],x[4])+'</p></details>').join('')+'</section>':'')+(page==='guide'?extrasGuide()+guide():brand())
  if(!setup&&page==='login'&&!choice&&byKey(params.get('service'))?.[6].includes('?kind='))return $('app').innerHTML=chooseRole(byKey(params.get('service')))
  if(!u&&['sandbox','deliverables'].includes(page))return location.replace('/')
  if(!u){
+  if(page==='admin'&&!verifiedOwner&&sess.googleOwner)return googleOwner29()
   if(page==='admin'&&!verifiedOwner&&!setup&&location.protocol==='https:'&&location.hostname.endsWith('.chatgpt.site'))return $('app').innerHTML='<a class="btn primary" target="_top" href="/signin-with-chatgpt?return_to=/admin">'+T('تحقق من هويتك','Verify identity')+'</a>'
   if(page==='admin'&&!verifiedOwner&&!setup&&location.protocol==='https:')return $('app').innerHTML='<a class="btn primary" target="_top" href="https://meshwaar-ashmoun.subtlemoss32.chatgpt.site/admin">'+T('تحقق من هويتك','Verify identity')+'</a>'
-  if(!verifiedOwner&&!setup&&(choice?.[1]==='admin'||pages.admin.includes(page)&&!pages.customer.includes(page)))return location.replace('/login')
+  if(page!=='admin'&&!verifiedOwner&&!setup&&(choice?.[1]==='admin'||pages.admin.includes(page)&&!pages.customer.includes(page)))return location.replace('/login')
   if(!['login','signup','setup'].includes(page))sessionStorage.setItem('after',path+location.search)
   $('app').innerHTML=auth()
   if($('signin24'))mountLogin24()
@@ -603,7 +609,7 @@ async function render(){
  if(role==='assistant'){
   if(page==='account'){$('app').innerHTML=bar(title.account)+account();return}
   if(page!=='desk')return location.replace('/desk')
-  const work=await api('desk',{})
+  const work=await api('desk',{});d.requests=work.requests||[]
   $('app').innerHTML=bar(title.desk,act('refresh',T('تحديث','Refresh')))+desk16(work)
   return
  }
@@ -630,6 +636,7 @@ async function render(){
    document.querySelector('select[name=role]').value=choice[1]
    document.querySelector('form[data-op=sandbox]').insertAdjacentHTML('beforebegin','<p class=tip>'+T('هتجرّب ','Preview · ')+label(choice)+'</p>')
  }
+ if(page==='payments'&&location.hash.startsWith('#bill-')){const bill=document.getElementById(location.hash.slice(1));if(bill){const panel=bill.querySelector('.pay27');if(panel)panel.open=true;bill.scrollIntoView({block:'center'})}}
  if(page==='orders'&&location.hash.startsWith('#trip-'))document.getElementById(location.hash.slice(1))?.scrollIntoView({block:'center'})
  if(page==='shifts'||page==='store')$('app').insertAdjacentHTML('beforeend','<div class=nextAction>'+link('/orders',T(page==='shifts'?'شوف الطلبات المتاحة':'راجع طلبات المحل',page==='shifts'?'See available requests':'View shop orders')+icon('arrow',18),'btn dark')+'</div>')
  if(page==='finance')window.report()
@@ -652,7 +659,7 @@ async function render(){
   let prev=d.trips.find(j=>j.id===params.get('repeat')&&j.kind===kind)
   if(prev&&prev.addresses){let f=document.querySelector('form[data-op=new]');for(let k of ['src','dest','fare','from','to'])f.elements[k].value=prev[k]??prev.addresses[k]
   if(kind===0){f.elements.pricing.value='vehicle';f.elements.seats.value=prev.seats||1}
-  f.elements.payment.value=prev.payment||'cash'
+  f.elements.payment.value='cash'
   for(let s of prev.stops){append('stops',5,stopHtml());let el=$('stops').lastElementChild;el.querySelector('[name=area]').value=s.area;el.querySelector('[name=detail]').value=s.detail}
   say('راجع المركبة والمحتويات والموعد قبل التأكيد')}
   setup14(document.querySelector('form[data-op=new]'))
@@ -661,18 +668,33 @@ async function render(){
 }
 function append(id,max,body){if($(id).children.length>=max)return say('وصلت للحد الأقصى');$(id).insertAdjacentHTML('beforeend',removable(body))}
 const stopHtml=()=>'<div class=fields>'+area('area','منطقة المحطة','اسم المنطقة')+field('detail','العنوان التفصيلي','','text','required maxlength=160')+'</div>'
-function showTemp(x,extra=""){popup('<h2>كلمة مرور مؤقتة</h2><p>احفظها دلوقتي. مش هتظهر تاني، وصاحب الحساب لازم يغيّرها.</p><bdi>'+E(x.login)+'</bdi><input readonly dir=ltr aria-label="كلمة مؤقتة" value="'+E(x.temporary)+'" onclick="this.select()">'+extra)}
+function showTemp(x,extra=""){popup('<h2>كلمة مرور جديدة</h2><p>احفظها دلوقتي وسلّمها لصاحب الحساب بشكل خاص. مش هتظهر تاني.</p><bdi>'+E(x.login)+'</bdi><input readonly dir=ltr aria-label="كلمة جديدة" value="'+E(x.temporary)+'" onclick="this.select()">'+extra)}
 document.addEventListener('submit',async e=>{
  const f=e.target,op=f.dataset.op;if(!op)return;e.preventDefault();if(loading)return
  loading=true;let submit=f.querySelector('[type=submit]'),error=f.querySelector('.error');submit.disabled=true;error.hidden=true
  try{
  let b=op==='new'?readOrder(f):Object.fromEntries(new FormData(f))
+ if(op==='access'){
+  for(const k of ['photoIds'])b[k]=new FormData(f).getAll(k)
+ }
  if(op==='login'){
   b.login=f.dataset.identity
   b.accountType=f.dataset.role
   if(!b.login||!b.accountType)throw Error(T('اكتب اسم المستخدم تاني','Enter your username again'))
  }
+ if(op==='vodafoneConfig'&&!confirm(T('تحديث رقم الاستلام للطلبات الجديدة فقط؟','Update recipient for new orders?')))return
+ if(op==='requestRevision'){
+  const row=d.requests.find(x=>x.id===f.dataset.id)
+  const result=await api(op,{id:row.id,note:b.note,created:row.created})
+  const url='https://meshwaar-six.vercel.app/signup#edit='+row.id.slice(5)+'.'+result.code
+  const msg=T('محتاجين تعديل بسيط في طلب انضمامك لمشوار. افتح الرابط الخاص خلال ٤٨ ساعة واقرأ الملاحظة ثم أعد الإرسال. ','Please update your application within 48 hours. ')+url
+  await render()
+  popup('<h2>'+T('ابعث الرابط لصاحب الطلب فقط','Share privately with applicant')+'</h2><p>'+T('صالح ٤٨ ساعة ولمرة واحدة. إنشاء رابط جديد يلغي السابق. لم يُرسل تلقائيًا.','One use within 48 hours. Reissuing cancels old links. Not sent automatically.')+'</p><input id=revisionLink dir=ltr readonly value="'+E(url)+'"><div class=row><button type=button id=copy27>'+T('نسخ الرابط','Copy link')+'</button><a class=btn href="mailto:'+encodeURIComponent(row.email)+'?subject=Meshwaar&body='+encodeURIComponent(msg)+'">'+T('فتح البريد','Email')+'</a>'+(row.whatsapp&&row.phone?'<a class=btn target=_blank rel=noreferrer href="https://wa.me/20'+row.phone.slice(1)+'?text='+encodeURIComponent(msg)+'">WhatsApp</a>':'')+'</div>')
+  $('copy27').onclick=async()=>{try{await navigator.clipboard.writeText(url);say(T('تم النسخ','Copied'))}catch{$('revisionLink').select()}}
+  return
+ }
  if(op==='apply'){
+  if(f.dataset.code){b.code=f.dataset.code;b.key=f.dataset.key}
   const file=f.querySelector('#joinImage').files[0]
   if(file)b.image=await resizePhoto(file,'avatar')
   b.whatsapp=!!b.whatsapp;b.emailNotice=!!b.emailNotice
@@ -713,7 +735,7 @@ document.addEventListener('submit',async e=>{
  delete b.confirm
  if(f.dataset.id)b.id=f.dataset.id
  for(let k of ['price','eta','fare','rating','revision'])if(k in b)b[k]=+b[k]
- if(['invite','setPass'].includes(op))b.rotate=!!b.rotate
+
  if(op==='expense')b.amount=Number(b.amount)
  if(op==='ticket'){if(b.body.trim().length<3)throw Error(T('اكتب وصف المشكلة','Describe your issue'));b.trip=params.get('trip')||'';b.body='['+b.topic+' · '+b.priority+'] '+b.body}
  if(op==='shopsettings'){b.minutes=+b.minutes;b.open=!!b.open}
@@ -728,6 +750,7 @@ document.addEventListener('submit',async e=>{
  const person21=op==='invite'&&b.review?d.requests.find(r=>r.id===b.review):null
  let x=await api(op,b)
  const wa21=person21?.whatsapp&&/^01[0125]\d{8}$/.test(person21.phone)?'<p>'+T('راجع الرقم قبل الإرسال. لو الإشعار التلقائي شغال، تجنّب تكرار الرسالة.','Verify the number. Avoid duplicating automated messages.')+'</p><a class="btn primary" target="_blank" rel="noopener noreferrer" href="https://wa.me/20'+person21.phone.slice(1)+'?text='+encodeURIComponent('أهلًا بيك في مشوار أشمون! طلب انضمامك اتقبل. تواصل مع الإدارة لاستلام بيانات الدخول بشكل خاص. https://meshwaar-six.vercel.app/login')+'">'+T('فتح واتساب لإرسال القبول','Open WhatsApp to send approval')+'</a>':''
+ if(x.revised){history.replaceState({},'',location.pathname);$('app').innerHTML='<section class=application><h2>'+T('وصل تعديلك للإدارة للمراجعة','Changes submitted for review')+'</h2>'+link('/',T('الرئيسية','Home'))+'</section>';return}
  if(op==='apply'){$('app').innerHTML='<section class=application><h2>'+T('تم استلام طلبك','Request received')+'</h2><p>'+T('لو الإيميل جديد، استنى بيانات الدخول من الإدارة. لو عندك حساب بالفعل استخدم بياناتك الحالية.','For new addresses, wait for admin-issued credentials. Existing users may sign in.')+'</p>'+link('/login'+qChoice(choice),T('تسجيل الدخول','Sign in'))+'</section>';return}
  if(['editproduct','setPass'].includes(op))$('pop').close()
  if(x.verifyDemo){verifyDemo(b.role);return}
@@ -770,6 +793,15 @@ document.addEventListener('click',async e=>{
  let el=e.target.closest('[data-act]');if(!el||loading)return
  const {act:op,id,value}=el.dataset;let f=el.form
  try{
+ if(['savePay27','loadPay27','clearPay27'].includes(op)){
+  const pick=f.elements.payment
+  if(op==='loadPay27'){
+   const x=await api('readMethod',{})
+   if(!x.method||![...pick.options].some(o=>o.value===x.method))return say(T('مفيش طريقة محفوظة متاحة','No saved method available'))
+   pick.value=x.method;summary();return say(T('تم استدعاء وسيلة الدفع','Method restored'))
+  }
+  await api('saveMethod',{method:op==='clearPay27'?'':pick.value});return say(op==='clearPay27'?T('تم المسح','Cleared'):T('اتحفظت لحسابك','Saved for this account'))
+ }
  if(['minus','plus','clearItem'].includes(op)){
   const amount=f.elements['qty_'+id]
   amount.value=op==='clearItem'?0:Math.min(20,Math.max(0,+amount.value+(op==='plus'?1:-1)))
@@ -786,7 +818,7 @@ document.addEventListener('click',async e=>{
  if(deskAction(op))return
  if(op==='language'){
  let f=document.querySelector('form[data-op=new]')
- if(f)sessionStorage.setItem(key14()+'-lang',JSON.stringify(capture14(f)))
+
  localStorage.setItem('mw_language',english?'ar':'en');location.reload();return}
  if(op==='exit'){try{await api('exit',{})}finally{sessionStorage.removeItem('preview');location.assign('/admin')}return}
  if(op==='changeAccount'){
@@ -800,7 +832,7 @@ document.addEventListener('click',async e=>{
    location.assign(op==='quickDemo'?(choice?.[1]===id?choice[6]:byKey(id)[6]):'/orders');return
   }
   if(op==='film'){popup('<h2>مشوار في ٢٨ ثانية</h2>'+video());$('pop').querySelector('video').play().catch(()=>{});return}
- if(op==='addStop'){append('stops',5,stopHtml());bindPins(T,popup,d.places||[])}
+ if(op==='addStop'){append('stops',5,stopHtml());bindPins(T,popup,d.places||[],api)}
  else if(op==='month10'){
  const first=f.querySelector('[name=time]').value
  if(!first||f.elements.round?.checked||$('moreTimes').children.length)return say(T('حدد موعد بداية واحد بدون رجوع أو مواعيد إضافية','Select one start time without a return or extra dates'))
@@ -875,8 +907,8 @@ function taskPanel(day){
  return '<div class=taskList>'+tasks.map((t,i)=>'<article class=row><bdi class=slot>'+t.at+' – '+t.end+'</bdi><b class="'+(t.done?'strike':'')+'">'+E(t.title)+'</b>'+(!t.done&&tasks.some((x,j)=>j!==i&&!x.done&&t.at<x.end&&x.at<t.end)?tag(T('تداخل','Overlap'),'warn'):'')+act('finishTask',t.done?T('إعادة فتح','Reopen'):T('تمت','Done'),t.id,'small push')+act('deleteTask',T('حذف','Delete'),t.id,'danger small')+'</article>').join('')+'<details><summary>＋ '+T('مهمة شخصية','Personal task')+' · '+day+'</summary>'+form('task',field('title',T('المهمة','Task'),'','text','required minlength=2 maxlength=100')+field('day',T('اليوم','Day'),'','date','required',day)+'<div class=fields>'+field('at',T('من','From'),'','time','required','09:00')+field('end',T('إلى','Until'),'','time','required','10:00')+'</div>',T('حفظ المهمة','Save task'))+'</details></div>'
 }
 function password8(required){
- const input=(n,label)=>field(n,label,T('٨ أحرف أو رمز مؤقت من ٤ إلى ٧ أرقام','8 characters or a temporary 4–7 digit PIN'),'password',(required?'required ':'')+'minlength=4 maxlength=128 autocomplete=new-password')
- return '<small>'+T('الرمز القصير لازم يتغيّر عند أول دخول.','Short PINs must be replaced at first sign-in.')+'</small>'+input('password',T('كلمة المرور الجديدة','New password'))+input('confirm',T('تأكيد كلمة المرور','Confirm password'))+'<label class=showpass><input type=checkbox data-show>'+T('إظهار كلمة المرور','Show password')+'</label><label class=choice><input type=checkbox name=rotate>'+T('إلزام المستخدم بتغييرها عند الدخول','Require change at sign-in')+'</label>'
+ const input=(n,label)=>field(n,label,T('٨ أحرف على الأقل','At least 8 characters'),'password',(required?'required ':'')+'minlength=8 maxlength=128 autocomplete=new-password')
+ return '<small>'+T('الإدارة فقط تقدر تغيّر كلمة المرور.','Only the administrator can change passwords.')+'</small>'+input('password',T('كلمة المرور الجديدة','New password'))+input('confirm',T('تأكيد كلمة المرور','Confirm password'))+'<label class=showpass><input type=checkbox data-show>'+T('إظهار كلمة المرور','Show password')+'</label>'
 }
 function person(x){
  const z=d.directory[x.id]||{}
@@ -929,9 +961,22 @@ function special(op,id,value,el){
  }
  if(op==='export7'){download7();return true}
  if(op==='showPhoto'){api('getPhoto',{slot:value,person:id}).then(({image})=>popup(image?'<img class=proof5 src="'+E(image)+'">':T('مفيش صورة محفوظة','No saved image'))).catch(e=>say(e.message));return true}
- if(op==='joinPhoto'){api(op,{id}).then(x=>popup(x.image?'<img class=proof5 alt="" src="'+E(x.image)+'">':T('الصورة غير متاحة','Unavailable'))).catch(e=>say(e.message));return true}
+ if(['joinPhoto','staffImage'].includes(op)){api(op,{id,slot:value}).then(x=>popup(x.image?'<img class=proof5 alt="" src="'+E(x.image)+'">':T('الصورة غير متاحة','Unavailable'))).catch(e=>say(e.message));return true}
  if(op==='eventsKey'){
   if(confirm(T('ده هيلغي مفتاح الربط القديم. متأكد؟','Revoke the previous key?')))api(op,{disable:id==='off'}).then(async x=>{await render();if(x.key)popup('<h2>n8n</h2><p>'+T('انسخ المفتاح دلوقتي واحفظه في خزنة بيانات الربط فقط.','Store in your credential vault. Shown once.')+'</p><input dir=ltr readonly onclick="this.select()" value="'+E(x.key)+'">')}).catch(e=>say(e.message))
+  return true
+ }
+ if(op==='requestNote'){
+  const x=d.requests.find(r=>r.id===id)
+  popup('<h2>'+T('طلب تعديل','Request changes')+' · '+E(x.name)+'</h2>'+form('requestRevision','<label>'+T('اكتب المطلوب تعديله بدون بيانات حساسة','Describe the change without sensitive information')+'<textarea name=note required minlength=2 maxlength=400 rows=4>'+E(x.revision?.note||'')+'</textarea></label>',T('إنشاء رابط خاص','Create private link'),id))
+  return true
+ }
+ if(op==='staffApprove'){
+  const r=d.requests.find(x=>x.id===id)
+  if(r&&confirm(T('تفعيل حساب وإصدار كلمة جديدة لـ ','Issue account and new password for ')+r.email+'؟')){
+   el.disabled=true
+   api('invite',{name:r.name,role:r.role,email:r.email,review:r.id,reviewedAt:r.created}).then(x=>{showTemp(x);return render()}).catch(e=>{el.disabled=false;say(e.message)})
+  }
   return true
  }
  if(op==='approveJoin'){
@@ -946,10 +991,12 @@ function special(op,id,value,el){
  return false
 }
 function estimate(b){
+ const learned=learnFare(d.trips,b,d.serverTime)
+ const insight=learned?'<p class=tip32>'+T('تقدير إجمالي الأجرة','Estimated total fare')+' · '+moneyText(learned.fare)+'<br><small>'+T('متوسط الخطأ بالجنيه','Mean error in EGP')+' '+learned.mae.toFixed(1)+' '+T('مقابل','vs')+' '+learned.reference.toFixed(1)+' · '+learned.n+T(' رحلات اختبار',' validation trips')+'</small></p>':''
  const x=pricing(d.trips,b,d.serverTime)
  if(!x)return ''
- if(b.pricing==='person')return '<small>'+T('نطاق إجمالي الرحلة تاريخيًا','Historical trip total')+' '+x.low+' – '+x.high+' EGP</small>'
- return '<div class=tip>'+T('نطاق الأجرة المعتاد','Typical fare range')+' · <bdi>'+x.low+' – '+x.high+'</bdi> '+T('ج','EGP')+'<br><small>'+T('من رحلات مشابهة في سجلك، مع وزن أكبر للأحدث','Recent similar trips in your records weighted more heavily')+' · '+x.n+'</small><br><button type=button class=small id=fare15 data-price="'+x.price+'">'+T('استخدم المقترح','Use suggestion')+' · '+moneyText(x.price)+'</button></div>'
+ if(b.pricing==='person')return insight+'<small>'+T('نطاق إجمالي الرحلة تاريخيًا','Historical trip total')+' '+x.low+' – '+x.high+' EGP</small>'
+ return insight+'<div class=tip>'+T('نطاق الأجرة المعتاد','Typical fare range')+' · <bdi>'+x.low+' – '+x.high+'</bdi> '+T('ج','EGP')+'<br><small>'+T('من رحلات مشابهة في سجلك، مع وزن أكبر للأحدث','Recent similar trips in your records weighted more heavily')+' · '+x.n+'</small><br><button type=button class=small id=fare15 data-price="'+x.price+'">'+T('استخدم المقترح','Use suggestion')+' · '+moneyText(x.price)+'</button></div>'
 }
 document.addEventListener('click',e=>{
  if(e.target.id==='fare15'){
@@ -994,7 +1041,7 @@ function extrasGuide(){
  notes.push(T('راجع شروط التشغيل الفعلية والحسابات المفعّلة قبل توسيع الوصول.','Review operational checks before expanding access.'))
  const extra=u&&!u.renew&&!u.application?'<section class=panel5><h2>'+T('أدوات حسابك','Your tools')+'</h2>'+modules7.map(([k,,,i,rs],n)=>rs.includes(role)?'<article>'+link('/'+k,icon(i,18)+' '+title[k],'link')+'<p>'+notes[n]+'</p></article>':'').join('')+'</section>':''
 
- return extra+guide9+'<section class=panel5><h2>'+T('خصوصية الجهاز','Device privacy')+'</h2><p>'+T('حفظ الإيميل اختياري لمدة ٣٠ يومًا على نفس المتصفح والدور وحساب الاستضافة. تقدر تمسحه من شاشة الدخول أو حسابي. الخروج من كل الأجهزة ينهي الجلسات ولا يمسح البيانات المخزنة محليًا على الأجهزة الأخرى.','Remember email is optional for 30 days in this browser, role and hosting identity. Clear it at sign-in or under My account. Signing out everywhere ends sessions without deleting local hints on other devices.')+'</p></section><section class=panel5><h2>'+T('الحسابات والتقارير','Accounts and reporting')+'</h2><p>'+T('من الحسابات، اختار تعيين كلمة المرور أو توليد كلمة مؤقتة. تغيير الكلمة أو إيقاف الحساب ينهي الجلسات. التثبيت يرفع الحساب لأعلى القائمة فقط. استخدم صور اختبار.','Admins can set a password, generate a temporary one, pin a profile or suspend access. Reset and suspension end existing sessions. Use mock images.')+'</p><p>'+T('للمقارنة اختار ٧ أو ٣٠ أو ٩٠ يوم. بنحسب الإيراد يوم الإكمال. نسبة الإكمال = المكتمل ÷ (المكتمل + الملغي). مصروفات كل حساب خاصة به. صافي المنصة هو العمولة ناقص مصاريفها، وصافي السائق والتاجر هو حصتهما بعد خصم العمولة ومصاريف كل واحد.','Compare 7, 30 or 90 days. Revenue uses the completion date. Completion = completed / (completed + cancelled). Net deducts fees and personal expenses. Platform net equals fees less its expenses.')+'</p><p>'+T('جدّد السعر قبل الحجز لو مفيش عرض ساري. افتح المساعدة من الطلب لربط البلاغ تلقائيًا. افتح محادثة الرحلة بعد الحجز، والتحديث كل ٩ ثوانٍ والصفحة ظاهرة.','Reopen bidding before booking with no live offer. Open Help on an order to link a ticket. A visible chat refreshes every nine seconds during a booked trip.')+'</p></section><section class=panel5><h2>'+T('من طلب الانضمام لأول مشوار','Getting started')+'</h2><ol>'+[T('اختار الخدمة ثم عميل أو سائق أو تاجر.','Choose a service and your role.'),T('أول مرة؟ ابعت طلب الانضمام. الإدارة فقط بتنشىء الحساب وبترسل لك بياناته بشكل منفصل.','Request access. Only the admin creates accounts and shares the credentials separately.'),T('غيّر الكلمة المؤقتة أول دخول. من حسابي كمّل بياناتك.','Change your temporary password and complete your profile.'),T('من الطلبات أضف طلبًا. للمواعيد الشخصية افتح الجدول واضغط على اليوم.','Add a request from Orders. Choose a calendar day for personal tasks.')].map(x=>'<li>'+x+'</li>').join('')+'</ol></section>'
+ return extra+guide9+'<section class=panel5><h2>'+T('خصوصية الجهاز','Device privacy')+'</h2><p>'+T('حفظ الإيميل اختياري لمدة ٣٠ يومًا على نفس المتصفح والدور وحساب الاستضافة. تقدر تمسحه من شاشة الدخول أو حسابي. الخروج من كل الأجهزة ينهي الجلسات ولا يمسح البيانات المخزنة محليًا على الأجهزة الأخرى.','Remember email is optional for 30 days in this browser, role and hosting identity. Clear it at sign-in or under My account. Signing out everywhere ends sessions without deleting local hints on other devices.')+'</p></section><section class=panel5><h2>'+T('الحسابات والتقارير','Accounts and reporting')+'</h2><p>'+T('من الحسابات، اختار تعيين كلمة المرور أو توليد كلمة جديدة. تغيير الكلمة أو إيقاف الحساب ينهي الجلسات. التثبيت يرفع الحساب لأعلى القائمة فقط. استخدم صور اختبار.','Admins can set a password, generate a temporary one, pin a profile or suspend access. Reset and suspension end existing sessions. Use mock images.')+'</p><p>'+T('للمقارنة اختار ٧ أو ٣٠ أو ٩٠ يوم. بنحسب الإيراد يوم الإكمال. نسبة الإكمال = المكتمل ÷ (المكتمل + الملغي). مصروفات كل حساب خاصة به. صافي المنصة هو العمولة ناقص مصاريفها، وصافي السائق والتاجر هو حصتهما بعد خصم العمولة ومصاريف كل واحد.','Compare 7, 30 or 90 days. Revenue uses the completion date. Completion = completed / (completed + cancelled). Net deducts fees and personal expenses. Platform net equals fees less its expenses.')+'</p><p>'+T('جدّد السعر قبل الحجز لو مفيش عرض ساري. افتح المساعدة من الطلب لربط البلاغ تلقائيًا. افتح محادثة الرحلة بعد الحجز، والتحديث كل ٩ ثوانٍ والصفحة ظاهرة.','Reopen bidding before booking with no live offer. Open Help on an order to link a ticket. A visible chat refreshes every nine seconds during a booked trip.')+'</p></section><section class=panel5><h2>'+T('من طلب الانضمام لأول مشوار','Getting started')+'</h2><ol>'+[T('اختار الخدمة ثم عميل أو سائق أو تاجر.','Choose a service and your role.'),T('أول مرة؟ ابعت طلب الانضمام. الإدارة فقط بتنشىء الحساب وبترسل لك بياناته بشكل منفصل.','Request access. Only the admin creates accounts and shares the credentials separately.'),T('كمّل بياناتك من حسابي. تغيير كلمة السر من خلال الإدارة.','Complete your profile. Contact the admin for password changes.'),T('من الطلبات أضف طلبًا. للمواعيد الشخصية افتح الجدول واضغط على اليوم.','Add a request from Orders. Choose a calendar day for personal tasks.')].map(x=>'<li>'+x+'</li>').join('')+'</ol></section>'
 }
 function badge(){
  const el=document.querySelector('.noticeBtn');if(!el)return
@@ -1006,7 +1053,7 @@ function stamp(){return JSON.stringify([activity().map(a=>[a[0],a[2]]),d.trips?.
 const tracking10=wireLocation(api,(a,b)=>T(a,b),say)
 function wireExtras(){
  tracking10()
- bindPins(T,popup,d.places||[])
+ bindPins(T,popup,d.places||[],api)
  const loadPics=new IntersectionObserver(entries=>entries.forEach(({target,isIntersecting})=>{
   if(!isIntersecting)return
   loadPics.unobserve(target)
@@ -1050,6 +1097,7 @@ function saved7(){
 }
 function board7(){
  const admin=role==='admin',shop=role==='merchant'
+ const round=admin?dispatchPlan(d,Date.now()):null
  const rows=d.trips.filter(j=>j.state<5).sort((a,b)=>a.scheduled-b.scheduled)
  const groups=shop?[[T('مطلوب تجهيزه','To prepare'),0],[T('جاهز للاستلام','Prepared'),1],[T('مع الكابتن','Assigned'),2]]:[[T('بانتظار عرض','Open'),1],[T('محجوز وجاري','Underway'),2],[T('محتاج متابعة','Attention'),3]]
  const lane=j=>shop?Math.min(2,j.state):j.state===0||expired7(j)||j.state===1&&!j.offers.length&&j.scheduled<Date.now()-900000?3:j.state===1?1:2
@@ -1059,8 +1107,11 @@ function board7(){
  if(shop&&j.state===0)body+=pack11(j)
  if(shop)body+='<p>'+j.items.map(i=>E(i.name)+' × '+i.qty).join('<br>')+'</p>'+(j.state===0?act('ready',T('تم التجهيز','Mark ready'),j.id,'primary small'):'')
  if(admin&&j.state===1&&!expired7(j)){
+ const pick=round.plan.get(j.id)
+ if(pick)body+='<p class=tip32>'+T('اقتراح الجولة','Suggested driver')+' · '+E(pick.name)+' · '+E(pick.vehicle)+'</p>'
  const available=matches.filter(s=>!d.invites.some(x=>x.trip===j.id&&x.driver===s.driver))
  body+='<small>'+T('ورديات مطابقة','Matching shifts')+' '+matches.length+' · '+T('عروض','Bids')+' '+j.offers.length+'</small>'
+ if(pick)available.sort((a,b)=>Number(b.id===pick.id)-Number(a.id===pick.id))
  if(available.length)body+=form('dispatch',select('shift',T('دعوة كابتن','Invite driver'),available.map(s=>[s.id,s.name+' · '+s.vehicle])),T('اطلب عرض سعر','Request bid'),j.id,'small primary')
  else body+='<p>'+T(matches.length?'اتبعَتت الدعوات':'مفيش وردية متاحة',matches.length?'Invitations sent':'No available shift')+'</p>'
  }
@@ -1070,7 +1121,7 @@ function board7(){
  if(j.captain)body+='<p>'+E(j.captain)+'</p>'
  return '<article id="job-'+j.id+'" class=job7>'+body+'</article>'
  }
- return '<div class=bar5><input type=search id=searchBoard placeholder="'+T('منطقة أو رقم طلب','Area or order ID')+'"><small>'+T('تحديث كل ٣٠ ثانية أثناء عدم الكتابة','Auto-refresh every 30s when idle')+'</small>'+link('/orders',title.orders)+'</div><div class=lanes7>'+groups.map(([label,num])=>{const part=rows.filter(j=>lane(j)===num);return '<section><div class=bar><h3>'+label+'</h3>'+tag(part.length)+'</div>'+ (part.map(cards).join('')||none7(T('مفيش طلبات هنا','No jobs here')))+'</section>'}).join('')+'</div>'
+ return (admin?'<section class=tip32><b>'+T('توزيع مقترح للطلبات بلا عروض','Suggested matches for orders without bids')+' · '+round.plan.size+' / '+round.total+'</b><br>'+T('كل كابتن مرة واحدة في الجولة. راجع الاختيار واضغط «اطلب عرض سعر» لكل طلب.','One suggestion per driver. Review and request each bid manually.')+'</section>':'')+'<div class=bar5><input type=search id=searchBoard placeholder="'+T('منطقة أو رقم طلب','Area or order ID')+'"><small>'+T('تحديث كل ٣٠ ثانية أثناء عدم الكتابة','Auto-refresh every 30s when idle')+'</small>'+link('/orders',title.orders)+'</div><div class=lanes7>'+groups.map(([label,num])=>{const part=rows.filter(j=>lane(j)===num);return '<section><div class=bar><h3>'+label+'</h3>'+tag(part.length)+'</div>'+ (part.map(cards).join('')||none7(T('مفيش طلبات هنا','No jobs here')))+'</section>'}).join('')+'</div>'
 }
 function unread7(){
  return d.messages.filter(m=>m.role!==role&&m.ts>Number(localStorage.getItem('read7/'+u.id+'/'+m.trip)||0)).length
@@ -1216,7 +1267,14 @@ function readiness8(){
  [d.products.length,T('منتجات معروضة','Listed products'),'/reports'],
  [!d.tickets.some(x=>!x.answer),T('الرد على البلاغات المعروضة','Visible tickets answered'),'/support']]
  const total=checks.filter(x=>x[0]).length
- return '<div class=advice>'+T('تشغيل خاص. دي فحوص للبيانات المتاحة، والنتيجة وحدها لا تعني جاهزية النشر العام.','Private pilot. These checks reflect current data and do not certify public readiness.')+'</div><div class=columns>'+wrap7(T('متابعة التشغيل','Operations')+' · '+total+' / '+checks.length,checks.map(([ok,n,k])=>link(k,'<b>'+n+'</b>'+tag(typeof ok==='number'?ok:ok?T('تم','Done'):T('مراجعة','Review'),ok?'':'warn'),'quickTrip')).join(''))+wrap7(T('قبل استقبال الجمهور','Before going public'),'<ul>'+[T('غيّر كلمة مرور المالك وأمّن صلاحيات الاستضافة.','Secure owner credentials and hosting access.'),T('اختبر الدخول من حسابات مستقلة خارج حساب المالك.','Test independent customer and partner access.'),T('استخدم صورًا وهمية لحين اعتماد حفظ الهوية وحذفها.','Use mock ID images until retention and protection are ready.'),T('اختبر استرجاع نسخة من بيانات التشغيل، وراجع سياسة الخصوصية.','Verify a production data restore and review privacy practices.'),T('اختبر السعة الفعلية وخطة الدعم والتسويات.','Validate capacity, support and settlement procedures.')].map(x=>'<li>'+x+'</li>').join('')+'</ul>'+link('/guide',title.guide,'link'))+'</div>'
+ const allocation=dispatchPlan(d,d.serverTime)
+ const completed=d.trips.filter(j=>j.state===5).length
+ const panel=wrap7(T('متابعة القرارات','Decision overview'),
+  link('/dispatch',T('طلبات بلا عروض لها كابتن مقترح','Matched orders without bids')+' · '+allocation.plan.size+' / '+allocation.total,'quickTrip')+
+  link('/finance',T('راجع تحمّل الربح لسبعة سيناريوهات','Check seven profit scenarios'),'quickTrip')+
+  link('/reports',T('طلبات مكتملة في السجل المعروض','Completed in current history')+' · '+completed,'quickTrip')+
+  '<small>'+T('توقع الأجرة بيتقيّم لكل خط وخدمة على حدة من ٢٤ رحلة مكتملة على الأقل. العدد وحده مش كفاية.','Fare estimates require at least 24 comparable trips and a validation gain.')+'</small>')
+ return panel+'<div class=advice>'+T('تشغيل خاص. دي فحوص للبيانات المتاحة، والنتيجة وحدها لا تعني جاهزية النشر العام.','Private pilot. These checks reflect current data and do not certify public readiness.')+'</div><div class=columns>'+wrap7(T('متابعة التشغيل','Operations')+' · '+total+' / '+checks.length,checks.map(([ok,n,k])=>link(k,'<b>'+n+'</b>'+tag(typeof ok==='number'?ok:ok?T('تم','Done'):T('مراجعة','Review'),ok?'':'warn'),'quickTrip')).join(''))+wrap7(T('قبل استقبال الجمهور','Before going public'),'<ul>'+[T('غيّر كلمة مرور المالك وأمّن صلاحيات الاستضافة.','Secure owner credentials and hosting access.'),T('اختبر الدخول من حسابات مستقلة خارج حساب المالك.','Test independent customer and partner access.'),T('استخدم صورًا وهمية لحين اعتماد حفظ الهوية وحذفها.','Use mock ID images until retention and protection are ready.'),T('اختبر استرجاع نسخة من بيانات التشغيل، وراجع سياسة الخصوصية.','Verify a production data restore and review privacy practices.'),T('اختبر السعة الفعلية وخطة الدعم والتسويات.','Validate capacity, support and settlement procedures.')].map(x=>'<li>'+x+'</li>').join('')+'</ul>'+link('/guide',title.guide,'link'))+'</div>'
 }
 const sources10=['اشتراك سائق','اشتراك تاجر','ترويج','عقد توصيل','اشتراك راكب','توصيل سريع']
 function extra10(){
@@ -1369,7 +1427,7 @@ function tools11(){
  }
  if(page==='users'){
  const rows=all('[data-u11]')
- filterBox(rows[0],rows,option('role11',T('الدور','Role'),Object.entries(roles))+option('active11',T('حالة الحساب','Account status'),[['off',T('موقوف','Suspended')],['on',T('نشط','Active')],['renew',T('كلمة مؤقتة','Temporary password')]]),r=>{
+ filterBox(rows[0],rows,option('role11',T('الدور','Role'),Object.entries(roles))+option('active11',T('حالة الحساب','Account status'),[['off',T('موقوف','Suspended')],['on',T('نشط','Active')],['renew',T('يحتاج تعيين كلمة','Needs admin reset')]]),r=>{
  const x=d.users.find(x=>x.id===r.dataset.u11),k=$('active11').value
  return (!$('role11').value||x.role===$('role11').value)&&(!k||(k==='renew'?x.renew:k==='on'?x.active:!x.active))&&areaKey(r.textContent).includes(areaKey($('directorySearch').value))
  },$('directorySearch'))
@@ -1532,8 +1590,8 @@ function setup14(f){
   summary()
   say(T('راجع المواعيد والأسعار قبل الإرسال','Check dates and prices before sending'))
  }
- const lang=read(key+'-lang');sessionStorage.removeItem(key+'-lang')
- if(lang?.url===location.href)restore(lang)
+ sessionStorage.removeItem(key+'-lang')
+
  const panel=document.createElement('div')
  panel.className='panel11 draft14';f.before(panel)
  const paint=()=>{
@@ -1566,8 +1624,8 @@ function review14(b,f){
  (b.returnAt?line(T('الرجوع','Return'),fmt(b.returnAt)):'')+
  (b.note?line(T('ملاحظات','Notes'),b.note):'')+
  (b.secure?line(T('التحقق','Verification'),T('رمز استلام ورمز تسليم','Pickup and delivery codes')):'')+
- line(T('الدفع','Payment'),b.payment==='cash'?T('كاش','Cash'):b.payment==='credit'?T('رصيد مشوار','Meshwaar credit'):'InstaPay')+
- (b.pricing==='person'?line(T('سعر الفرد × العدد','Unit × riders'),b.unitFare+' × '+b.seats):'')+
+ line(T('الدفع','Payment'),b.payment==='cash'?T('كاش','Cash'):b.payment==='credit'?T('رصيد مشوار','Meshwaar credit'):b.payment==='vodafone'?T('فودافون كاش','Vodafone Cash'):'InstaPay')+
+ (b.pricing==='person'?line(T('سعر الفرد × العدد','Unit × riders'),fare27(b)):'')+
  line(T('أجرة الطلب','Fare per order'),moneyText(b.fare))+
  (discount?line(T('خصم الطلب','Discount per order'),moneyText(discount)):'')+
  line(T('عدد الطلبات المنفصلة','Separate orders'),n)+
@@ -1666,7 +1724,7 @@ async function pulse15(){
   if(prior15){
    const last=new Map(prior15.tasks.map(t=>[t.id,t]))
    const change=v.tasks.some(t=>!last.has(t.id)||last.get(t.id).state!==t.state||last.get(t.id).bids!==t.bids||last.get(t.id).updated!==t.updated)
-   const msg=v.chat&&v.chat!==prior15.chat?T('تحديث في المحادثة','Chat update'):v.tickets!==prior15.tickets?T('تحديث في الدعم','Support update'):v.invites>prior15.invites?T('دعوة تشغيل جديدة','New dispatch invitation'):change?T('تحديث للطلبات أو العروض','Orders or offers updated'):''
+   const msg=v.joins>prior15.joins?T('طلب انضمام جديد في الحسابات','New application'):v.chat&&v.chat!==prior15.chat?T('تحديث في المحادثة','Chat update'):v.tickets!==prior15.tickets?T('تحديث في الدعم','Support update'):v.invites>prior15.invites?T('دعوة تشغيل جديدة','New dispatch invitation'):change?T('تحديث للطلبات أو العروض','Orders or offers updated'):''
    if(msg){
     const bell=document.querySelector('.noticeBtn');if(bell){bell.classList.add('hasNotice');bell.dataset.count='•'}
     if(!document.hidden)say(msg)
@@ -1684,14 +1742,18 @@ setInterval(pulse15,9000)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)pulse15()})
 
 function access16(){
- return '<details class=panel11><summary>'+T('صلاحيات مساعدي الإدارة','Assistant permissions')+'</summary>'+link('/desk',T('رابط دخول المساعد','Assistant sign-in'))+'<p>'+T('أنشئ حساب مساعد من نوع الحساب، ثم حدد صلاحياته هنا. الوصول المالي وإدارة الحسابات للمالك فقط.','Create an assistant first, then assign permissions. Only the owner manages payments and users.')+'</p>'+d.users.filter(x=>x.role==='assistant').map(x=>{
+ return '<details class=panel11><summary>'+T('صلاحيات مساعدي الإدارة','Assistant permissions')+'</summary>'+link('/desk',T('رابط دخول المساعد','Assistant sign-in'))+'<p>'+T('أنشئ حساب مساعد من نوع الحساب، ثم حدد صلاحياته هنا. اختار كل إذن بشكل مستقل. الصلاحيات المالية وتفويض المساعدين للمالك فقط.','Create an assistant first, then assign permissions. Only the owner manages payments and staff access.')+'</p>'+d.users.filter(x=>x.role==='assistant').map(x=>{
  const rights=d.assistants[x.id]||{}
- return form('access','<b>'+E(x.name)+'</b><input type=hidden name=person value="'+E(x.id)+'">'+['support','operations'].map(k=>'<label class=choice><input type=checkbox name="'+k+'" '+(rights[k]?'checked':'')+'>'+T(k==='support'?'قراءة التذاكر المفتوحة والرد':'متابعة حالات الطلبات فقط',k==='support'?'Read and answer open tickets':'View order status only')+'</label>').join(''),T('حفظ الصلاحيات','Save permissions'))
+ const staffOptions={support:T('الدعم والرد','Support'),operations:T('متابعة التشغيل فقط','View operations'),approve:T('قبول طلب وإصدار حساب','Approve applications'),reject:T('رفض وحذف طلب','Reject applications'),photos:T('صور طلبات الانضمام','Application photos'),create:T('إنشاء حساب مستقل','Create accounts')}
+ const people=d.users.filter(z=>['customer','captain','merchant'].includes(z.role))
+ const check=(key,label,id,on)=>'<label class=choice><input type=checkbox name="'+key+'" value="'+E(id)+'" '+(on?'checked':'')+'>'+E(label)+'</label>'
+ return form('access','<h3>'+E(x.name)+'</h3><input type=hidden name=person value="'+E(x.id)+'">'+Object.entries(staffOptions).map(([k,v])=>check(k,v,'on',rights[k])).join('')+['photoIds'].map(k=>'<details><summary>'+ (T('الصورة الشخصية والبطاقة لأشخاص محددين','Selected profile and ID photos'))+' · '+(rights[k]?.length||0)+'</summary>'+people.map(z=>check(k,z.name+' · '+(z.email||z.login),z.id,rights[k]?.includes(z.id))).join('')+'</details>').join(''),T('حفظ الصلاحيات','Save permissions'))
+
  }).join('')+'</details>'
 }
 function desk16(w){
- return '<section class=stack><div class=focus11><h2>'+T('مكتب المساعد','Assistant desk')+'</h2>'+E(u.name)+' · '+(w.rights.operations||w.rights.support?T('الصلاحيات المفعلة فقط','Assigned permissions only'):T('بانتظار تفعيل الصلاحيات من المالك','Waiting for owner permissions'))+'</div>'+
- (w.rights.support?wrap7(T('تذاكر مفتوحة','Open tickets')+' · '+w.tickets.length,w.tickets.map(x=>'<article class=panel11><p data-original>'+E(x.body)+'</p>'+form('answer',field('answer',T('الرد','Reply'),'','text','required minlength=2 maxlength=500'),T('إرسال','Send'),x.id)+'</article>').join('')):'')+
+ return '<section class=stack><div class=focus11><h2>'+T('مكتب المساعد','Assistant desk')+'</h2>'+E(u.name)+' · '+(Object.values(w.rights).some(v=>v===true||Array.isArray(v)&&v.length)?T('الصلاحيات المفعلة فقط','Assigned permissions only'):T('بانتظار تفعيل الصلاحيات من المالك','Waiting for owner permissions'))+'</div>'+
+ staff25(w)+(w.rights.support?wrap7(T('تذاكر مفتوحة','Open tickets')+' · '+w.tickets.length,w.tickets.map(x=>'<article class=panel11><p data-original>'+E(x.body)+'</p>'+form('answer',field('answer',T('الرد','Reply'),'','text','required minlength=2 maxlength=500'),T('إرسال','Send'),x.id)+'</article>').join('')):'')+
  (w.rights.operations?wrap7(T('التشغيل','Operations'),w.jobs.map(x=>'<p>'+E(services[x.kind])+' · '+E(states[x.state])+' · '+fmt(x.scheduled)+'</p>').join('')):'')+'</section>'
 }
 function brief16(){
@@ -1710,7 +1772,8 @@ function payments16(){
  return '<article class="panel11 bill16" id="bill-'+E(r.id)+'"><div class=row>'+link('/orders#trip-'+r.id,'#'+E(r.id.slice(0,8)))+'<b>'+E(services[r.kind])+'</b><small>'+fmt(r.updated)+'</small></div><p>'+T('الإجمالي','Total')+' '+moneyText(r.due/100)+' · '+T('المتبقي حسب الدفتر','Ledger balance')+' <b>'+moneyText(balance/100)+'</b></p>'+
  (r.payment==='credit'?'<p>'+T('رصيد مشوار','Meshwaar credit')+(balance>0&&!r.lines.length?T(' · الرصيد لم يكفِ، لم يخصم شيء. ادفع يدويًا.',' · Insufficient credit. Nothing deducted. Pay manually.'):'')+'</p>':'')+
  (r.payment==='cash'?'<p>'+T('كاش للكابتن · التأكيد بعد الاستلام','Cash to driver · confirmed on receipt')+'</p>':'')+
- (ask?'<details><summary>'+T('الدفع عبر InstaPay • كامل أو جزء','InstaPay • Full or partial')+'</summary><p>'+T('لو دفعت للسائق أو المتجر ما تدفعش تاني. راجع المستلم والمبلغ في التطبيق. اكتب رقم العملية بعد التحويل للمراجعة.','Do not pay again if you paid directly. Check recipient and amount in InstaPay. Submit your transfer reference for review.')+'</p><bdi>moustafafathalla_@instapay</bdi> <a class="btn primary" target="_blank" rel="noopener noreferrer" href="https://ipn.eg/S/moustafafathalla_/instapay/1Boao2">'+T('فتح InstaPay','Open InstaPay')+'</a>'+form('claim','<input type=hidden name=trip value="'+r.id+'">'+field('amount',T('المبلغ المحوّل بالجنيه','Transferred EGP'),'','number','required min=0.01 step=0.01 max="'+balance/100+'"',balance/100)+field('reference',T('رقم العملية فقط بدون رمز سري','Transaction reference only, no PIN'),'','text','required minlength=6 maxlength=64'),T('إرسال للمراجعة','Submit for review'))+'</details>':'')+
+ (r.payment==='vodafone'?'<p>'+T('فودافون كاش • رقم الاستلام المسجّل للطلب','Vodafone Cash • Order recipient')+' <bdi>'+E(r.walletNumber||'')+'</bdi></p>':'')+
+ (ask?'<details class=pay27><summary>'+(r.payment==='vodafone'?T('تسجيل تحويل فودافون كاش','Record Vodafone Cash transfer'):T('الدفع عبر InstaPay • كامل أو جزء','InstaPay • Full or partial'))+'</summary><p>'+T('لو دفعت للسائق أو المتجر ما تدفعش تاني. راجع المستلم والمبلغ في التطبيق. اكتب رقم العملية بعد التحويل للمراجعة.','Do not pay again if you paid directly. Check recipient and amount in your app. Submit your transfer reference for review.')+'</p>'+(r.payment==='vodafone'?'':'<bdi>moustafafathalla_@instapay</bdi> <a class="btn primary" target="_blank" rel="noopener noreferrer" href="https://ipn.eg/S/moustafafathalla_/instapay/1Boao2">'+T('فتح InstaPay','Open InstaPay')+'</a>')+form('claim','<input type=hidden name=trip value="'+r.id+'">'+field('amount',T('المبلغ المحوّل بالجنيه','Transferred EGP'),'','number','required min=0.01 step=0.01 max="'+balance/100+'"',balance/100)+field('reference',T('رقم العملية فقط بدون رمز سري','Transaction reference only, no PIN'),'','text','required minlength=6 maxlength=64'),T('إرسال للمراجعة','Submit for review'))+'</details>':'')+
  r.lines.map(x=>'<section class=pay15><b>'+moneyText(x.amount/100)+'</b> · <bdi>'+E(x.reference)+'</bdi> · '+fmt(x.ts)+'<p>'+({pending:T('قيد المراجعة','Pending review'),paid:T('تم الاعتماد','Approved'),rejected:T('مرفوض','Rejected')})[x.status]+' '+E(x.reason||'')+'</p>'+
  (x.status==='paid'?'<small>'+T('إيصال','Receipt')+' '+E(x.id)+' · '+fmt(x.reviewed)+'</small><button type=button class=small data-print16>'+T('طباعة / PDF','Print / PDF')+'</button>':'')+
  (admin&&x.status==='pending'?form('verify','<input type=hidden name=trip value="'+r.id+'"><input type=hidden name=line value="'+x.id+'">'+select('decision',T('القرار','Decision'),[['','—'],['approve',T('اعتماد','Approve')],['reject',T('رفض','Reject')]])+'<label class=choice><input name=checked type=checkbox>'+T('طابقت التحويل في حساب الاستلام','Confirmed in receiving account')+'</label>'+field('reason',T('سبب الرفض عند الرفض','Reason if rejected')),T('حفظ القرار','Save decision')):'')+'</section>').join('')+'</article>'
@@ -1719,7 +1782,8 @@ function payments16(){
  const grant=admin&&clients.length?'<details class=panel11><summary>'+T('منح رصيد ترويجي','Grant promotional credit')+'</summary>'+form('grantCredit',select('person',T('العميل','Customer'),[['','—'],...clients.map(x=>[x.id,x.name+' · '+x.login])])+num('amount',T('الرصيد بالجنيه','Credit EGP'),10,5000)+field('reference',T('مرجع فريد مثل GIFT-1001','Unique ID e.g. GIFT-1001'),'','text','required pattern="[A-Za-z0-9_\\-]{6,40}"')+'<label class=choice><input type=checkbox required name=checked>'+T('رصيد داخلي تتحمله المنصة ولا يُسحب نقدًا','Platform-funded noncash credit')+'</label>',T('منح الرصيد','Grant credit'))+'</details>':''
  const log='<details class=panel11><summary>'+T('حركة الرصيد','Credit history')+' · '+d.journal.length+'</summary>'+d.journal.map(x=>'<p>'+fmt(x.ts)+' · '+(admin?E(d.users.find(y=>y.id===x.uid)?.login||'')+' · ':'')+E(x.ref)+' · <bdi>'+moneyText(x.delta/100)+'</bdi> · '+T('الرصيد ','Balance ')+moneyText(x.balance/100)+(x.trip?' '+link('/orders#trip-'+x.trip,'#'+x.trip.slice(0,8)):'')+'</p>').join('')+'</details>'
  const top='<section class="deep stack"><h2>'+(admin?T('مراجعة التحصيل','Collection review'):T('رصيد مشوار · ','Meshwaar credit · ')+moneyText(d.credit/100))+'</h2><p>'+T('متبقي على الطلبات المكتملة، يشمل المعلّق للمراجعة','Outstanding on completed orders, including pending')+'</p><strong>'+moneyText(rows.reduce((n,r)=>n+r.due-paid(r),0)/100)+'</strong></section>'
- return top+grant+log+stats([[T('عمليات معلقة','Pending'),rows.filter(pending).length],[T('معتمد','Approved'),moneyText(rows.reduce((s,r)=>s+paid(r),0)/100)]])+'<p>'+T('للخدمات المكتملة فقط. الاعتماد يدوي. الكاش يثبته الكابتن.','Completed orders only. Manual verification. Drivers confirm cash.')+'</p><div class=stack>'+(rows.map(show).join('')||T('لا توجد طلبات مكتملة','No completed orders'))+'</div>'
+ const config=admin?'<details class=panel11><summary>'+T('فودافون كاش • إعداد الاستلام','Vodafone Cash • Receiving wallet')+'</summary><p>'+E(d.vodafoneNumber||T('غير مفعّل','Disabled'))+'</p>'+form('vodafoneConfig',field('number',T('رقم المحفظة','Wallet number'),'','tel','maxlength=11')+field('confirmNumber',T('أكد الرقم','Repeat number'),'','tel','maxlength=11')+'<label class=choice><input type=checkbox name=disable>'+T('إيقاف للطلبات الجديدة','Disable new orders')+'</label>',T('حفظ','Save'))+'</details>':''
+ return top+config+grant+log+stats([[T('عمليات معلقة','Pending'),rows.filter(pending).length],[T('معتمد','Approved'),moneyText(rows.reduce((s,r)=>s+paid(r),0)/100)]])+'<p>'+T('للخدمات المكتملة فقط. الاعتماد يدوي. الكاش يثبته الكابتن.','Completed orders only. Manual verification. Drivers confirm cash.')+'</p><div class=stack>'+(rows.map(show).join('')||T('لا توجد طلبات مكتملة','No completed orders'))+'</div>'
 }
 document.addEventListener('click',e=>{
  if(!e.target.matches('[data-print16]'))return
@@ -1767,7 +1831,7 @@ document.addEventListener('change',async e=>{
  if(file)try{const src=await resizePhoto(file,'avatar');if(input.files[0]===file){img.src=src;img.hidden=false}}catch(err){input.value='';say(err.message)}
 })
 function joinCard(x){
- return '<article class="row join21">'+(x.hasImage?act('joinPhoto',T('عرض الصورة','Photo'),x.id):'')+'<div class=stack><b>'+E(x.name)+' · '+shortRole(x.role)+'</b><bdi>'+E(x.email)+'</bdi><bdi>'+E(x.phone||'')+'</bdi><small>'+new Date(x.created).toLocaleString('ar-EG',{timeZone:'Africa/Cairo'})+(x.emailNotice?' · Email':'')+(x.whatsapp?' · WhatsApp':'')+'</small></div>'+act('approveJoin',T('مراجعة وإنشاء','Review and create'),x.id,'primary small push')+act('dismissJoin',T('رفض وحذف','Decline and delete'),x.id,'small danger')+'</article>'
+ return '<article class="row join21">'+(x.hasImage?act('joinPhoto',T('عرض الصورة','Photo'),x.id):'')+'<div class=stack><b>'+E(x.name)+' · '+shortRole(x.role)+'</b><bdi>'+E(x.email)+'</bdi><bdi>'+E(x.phone||'')+'</bdi><small>'+new Date(x.created).toLocaleString('ar-EG',{timeZone:'Africa/Cairo'})+(x.emailNotice?' · Email':'')+(x.whatsapp?' · WhatsApp':'')+'</small></div>'+(x.revision?'<p>'+T('بانتظار التعديل','Awaiting changes')+' · '+E(x.revision.note)+'</p>':(x.updated?tag(T('تم التعديل','Updated')):'')+act('approveJoin',T('مراجعة وإنشاء','Review and create'),x.id,'primary small push'))+act('requestNote',x.revision?T('تجديد رابط التعديل','Reissue link'):T('طلب تعديل','Request changes'),x.id)+act('dismissJoin',T('رفض وحذف','Decline and delete'),x.id,'small danger')+'</article>'
 }
 function integrations21(){
  return '<details class=panel11><summary>n8n · '+(d.eventsEnabled?T('المفتاح مفعّل','Key enabled'):T('غير مفعّل','Off'))+'</summary><p>'+T('المفتاح يسمح بقراءة عناوين إشعارات القبول وتأكيد إرسالها. فعّله بعد تجهيز قنوات الإرسال.','The key reads notification recipients and acknowledges delivery. Configure providers first.')+'</p>'+act('eventsKey',T('إنشاء مفتاح جديد','Rotate key'))+(d.eventsEnabled?act('eventsKey',T('إيقاف ومسح الانتظار','Disable and clear queue'),'off','danger small'):'')+'</details>'
@@ -1792,17 +1856,30 @@ function mountLogin24(){
   }
   show()
   select.onchange=()=>{show();f.elements.login?.focus()}
-  f.onsubmit=e=>{
+  f.onsubmit=async e=>{
    e.preventDefault()
    const el=f.elements.login
    if(!el)return
    if(!el.value.trim()){el.setCustomValidity(T('اكتب اسم المستخدم أو الإيميل','Enter your username or email'));el.reportValidity();return}
-   second(select.value,el.value.trim())
+   const id=el.value.trim(),accountType=select.value,button=f.querySelector('button')
+   if(button.disabled)return
+   button.disabled=true
+   try{
+    const result=await api('identity',{login:id,accountType})
+    if(result.ownerRecovery&&verifiedOwner&&page==='admin'&&el.isConnected&&id===el.value.trim()){
+     host.innerHTML='<h2>'+T('نسيت كلمة السر؟','Forgot password?')+'</h2><p>'+T('تغيير كلمة السر ينهي جلسات الإدارة السابقة.','Reset signs out other admin sessions.')+'</p>'+form('recover','<input type=hidden name=command value="reset password">'+pass('password','الكلمة الجديدة',true)+pass('confirm','تأكيد كلمة المرور',true),T('حفظ كلمة المرور','Save password'))+link('/admin',T('رجوع','Back'),'link')
+     host.querySelector('[name=password]').focus()
+     return
+    }
+    if(result.accepted&&el.isConnected&&id===el.value.trim()&&accountType===select.value)second(accountType,id)
+   }catch(err){if(el.isConnected&&id===el.value.trim()){el.setCustomValidity(translate(err.message));el.reportValidity()}}
+   finally{button.disabled=false}
   }
  }
  function second(type,identity){
-  host.innerHTML=form('login','<span>'+E(options.find(x=>x[0]===type)[1])+'</span><label>'+title+'<input name=login readonly autocomplete=off dir=auto></label><label>'+T('كلمة المرور','Password')+'<input name=password required type=password dir=auto maxlength=128 autocomplete=off></label><button type=button id=saved24 class=link>'+T('استخدام كلمة مرور محفوظة','Use saved password')+'</button><label class=showpass><input type=checkbox data-show>'+T('إظهار كلمة المرور','Show password')+'</label>',T('تسجيل الدخول','Sign in'))+'<button type=button class=link id=back24>'+T('تغيير اسم المستخدم','Change username')+'</button>'
+  host.innerHTML=form('login','<span>'+E(options.find(x=>x[0]===type)[1])+'</span><label>'+title+'<input name=login readonly autocomplete=off dir=auto></label><label>'+T('كلمة المرور','Password')+'<input name=password required type=password dir=auto maxlength=128 autocomplete=off></label><button type=button id=saved24 class=link><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="12" r="4"/><path d="M10 12H22M20 12v5M16 12v3"/></svg> '+T('استخدام كلمة مرور محفوظة','Use saved password')+'</button><label class=showpass><input type=checkbox data-show>'+T('إظهار كلمة المرور','Show password')+'</label>',T('تسجيل الدخول','Sign in'))+'<button type=button class=link id=back24>'+T('تغيير اسم المستخدم','Change username')+'</button>'
   const f=host.firstElementChild,p=f.elements.password
+  p.setAttribute('data-1p-ignore','');p.setAttribute('data-lpignore','true')
   f.dataset.identity=identity;f.dataset.role=type;f.autocomplete='off'
   f.elements.login.value=identity;p.value=''
   $('back24').onclick=()=>{if(!loading){p.value='';first(type);host.querySelector('[name=login]').focus()}}
@@ -1821,7 +1898,45 @@ function mountLogin24(){
     p.focus();err.hidden=false;err.textContent=T('استخدم مدير كلمات السر في متصفحك لنفس الحساب، أو اكتب كلمة السر.','Use your browser password manager for this account or type the password.')
    }
   }
-  p.focus()
+  p.autocomplete='new-password'
+  p.addEventListener('input',()=>{if(p.matches(':autofill'))p.value=''})
  }
  first(fixed)
+}
+
+function staff25({rights:r,requests=[],people=[]}){
+ const join=requests.map(x=>'<article class="panel11 stack"><b>'+E(x.name)+' · '+shortRole(x.role)+'</b><bdi>'+E(x.email||'')+'</bdi><div class=row>'+(x.hasImage?act('joinPhoto',T('عرض الصورة','View photo'),x.id):'')+(r.approve&&!x.waiting?act('staffApprove',T('قبول وإنشاء حساب','Approve'),x.id,'primary small'):'')+(r.reject?act('dismissJoin',T('رفض وحذف','Reject'),x.id,'danger small'):'')+'</div></article>').join('')
+ const accounts=people.map(x=>'<details class=panel11><summary>'+E(x.name)+' · '+shortRole(x.role)+' · '+E(x.id.slice(-6))+'</summary>'+(r.photoIds?.includes(x.id)?['avatar','id','idBack'].map((slot,i)=>act('staffImage',[T('الشخصية','Avatar'),T('وجه البطاقة','ID front'),T('ظهر البطاقة','ID back')][i],x.id,'small',slot)).join(''):'')+'</details>').join('')
+ return join+accounts+(r.create?'<details class=panel11><summary>'+T('إنشاء حساب جديد','New account')+'</summary>'+form('invite',field('name',T('الاسم','Name'),'','text','required minlength=2')+emailField()+'<select name=role>'+['customer','merchant','captain'].map(k=>'<option value="'+k+'">'+shortRole(k)+'</option>').join('')+'</select>',T('إصدار كلمة جديدة','Issue new password'))+'</details>':'')
+}
+
+function fare27(b){return (b.pricing==='person'?b.unitFare+' × '+b.seats+' = ':'')+b.fare+T(' ج',' EGP')}
+async function edit27(){
+ const [id,code]=location.hash.slice(6).split('.'),key='join/'+id
+ try{
+  const r=await api('readRevision',{key,code})
+  $('app').innerHTML='<section class="authBody application"><h1>'+T('عدّل طلبك','Update application')+'</h1><p class=tip>'+E(r.note)+'</p><p>'+shortRole(r.role)+' · '+T('البريد ونوع الحساب ثابتين.','Email and role are fixed.')+'</p>'+form('apply',nameField+joinFields()+(r.hasImage?'<label class=choice><input type=checkbox name=clearImage>'+T('حذف الصورة السابقة، أو اتركها بدون تغيير','Remove previous photo, otherwise keep it')+'</label>':''),T('إعادة الإرسال للمراجعة','Resubmit'))+'</section>'
+  const f=document.querySelector('[data-op=apply]');f.dataset.code=code;f.dataset.key=key
+  for(const k of ['name','phone'])f.elements[k].value=r[k]
+  for(const k of ['whatsapp','emailNotice'])f.elements[k].checked=!!r[k]
+ }catch(e){$('app').innerHTML='<section class=application>'+E(e.message)+'</section>'}
+}
+
+async function googleOwner29(){
+ const box=$('app')
+ const target='https://meshwaar-six.vercel.app/admin'
+ if(location.origin!==new URL(target).origin)return box.innerHTML=link(target,T('دخول الإدارة بحساب Google','Sign in with Google'),'btn primary')
+ box.innerHTML='<section class="application stack"><h1>'+T('دخول الإدارة','Admin sign-in')+'</h1><p>'+T('اختار حساب Google الخاص بالإدارة. هتكتب كلمة مرور مشوار بعد التحقق.','Choose the owner Google account, then enter your Meshwaar password.')+'</p><div id=google29></div><p role=status id=gStatus></p>'+link('/',T('الرئيسية','Home'),'link')+'</section>'
+ const fail=()=>{$('gStatus').textContent=T('تعذّر التحقق. راجع الحساب وأعد المحاولة.','Unable to verify. Check your account and retry.');$('google29').innerHTML=link('/admin',T('حاول تاني','Retry'))}
+ try{
+  const {client,nonce}=await api('googleStart',{})
+  await new Promise((resolve,reject)=>{
+   const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=resolve;s.onerror=reject;document.head.append(s)
+  })
+  const id=window.google.accounts.id
+  id.initialize({client_id:client,nonce,auto_select:false,ux_mode:'popup',callback:async({credential})=>{
+   try{await api('googleFinish',{nonce,credential});location.replace('/admin')}catch{fail()}
+  }})
+  id.renderButton($('google29'),{type:'standard',theme:'outline',size:'large',text:'signin_with',locale:english?'en':'ar'})
+ }catch{fail()}
 }
